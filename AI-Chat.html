@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Security - AI Assistant</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script>
+        // Suppress Tailwind CDN warning
+        const originalWarn = console.warn;
+        console.warn = function(...args) {
+            if (args[0] && args[0].includes && args[0].includes('cdn.tailwindcss.com')) return;
+            originalWarn.apply(console, args);
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- THREE.js for Vanta.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <!-- Authentication -->
+    <script src="/static/js/auth.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': {
+                            50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd',
+                            300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9',
+                            600: '#0284c7', 700: '#0369a1', 800: '#075985', 900: '#0c4a6e',
+                        },
+                        'secondary': {
+                            50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0',
+                            300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b',
+                            600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .typing-indicator span {
+            animation: blink 1.4s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+</head>
+<body class="h-full bg-gradient-to-br from-primary-50 to-secondary-100">
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-effect rounded-xl m-4 shadow-xl relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-4">
+                        <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Dashboard</a>
+                        <a href="entity-resolution.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Entity Resolution</a>
+                        <a href="timeline.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Timeline Analysis</a>
+                        <a href="alerts.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Alerts</a>
+                        <a href="predictive.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Predictive Monitoring</a>
+                        <a href="ai-chat.html" class="px-3 py-2 rounded-md text-sm font-medium bg-primary-500 text-white">AI Assistant</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 rounded-full bg-primary-100">
+                        <i data-feather="message-circle" class="h-8 w-8 text-primary-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-secondary-900 mb-2">AI Security Assistant</h1>
+                        <p class="text-secondary-600">Powered by Llama 3.1 8B Instruct - Ask questions about entities, patterns, and security</p>
+                    </div>
+                </div>
+                <div id="llm-status" class="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg text-sm">
+                    <i data-feather="loader" class="inline w-4 h-4 mr-2 animate-spin"></i>
+                    Checking status...
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Chat Interface -->
+            <div class="lg:col-span-2">
+                <div class="glass-effect rounded-xl shadow-lg flex flex-col" style="height: 600px;">
+                    <!-- Chat Header -->
+                    <div class="p-4 border-b border-secondary-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
+                                    <i data-feather="cpu" class="w-5 h-5 text-white"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">Llama AI Assistant</h3>
+                                    <p class="text-xs text-secondary-500">Online</p>
+                                </div>
+                            </div>
+                            <button onclick="clearChat()" class="px-3 py-1 text-sm bg-secondary-200 rounded-lg hover:bg-secondary-300">
+                                <i data-feather="trash-2" class="inline w-4 h-4 mr-1"></i>
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+                        <!-- Welcome message -->
+                        <div class="chat-message flex items-start space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center flex-shrink-0">
+                                <i data-feather="cpu" class="w-4 h-4 text-white"></i>
+                            </div>
+                            <div class="flex-1 bg-white rounded-lg p-4 shadow">
+                                <p class="text-sm text-secondary-900">
+                                    Hello! I'm your AI Security Assistant powered by Llama 3.1. I can help you with:
+                                </p>
+                                <ul class="mt-2 text-sm text-secondary-700 space-y-1">
+                                    <li>• Analyzing entity behavior patterns</li>
+                                    <li>• Answering questions about activities and alerts</li>
+                                    <li>• Predicting future locations and activities</li>
+                                    <li>• Assessing security risks</li>
+                                </ul>
+                                <p class="mt-2 text-sm text-secondary-600">
+                                    Select an entity from the sidebar or ask me anything!
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="p-4 border-t border-secondary-200">
+                        <form id="chat-form" class="flex space-x-2">
+                            <input 
+                                type="text" 
+                                id="chat-input" 
+                                placeholder="Ask a question about entities, activities, or security patterns..."
+                                class="flex-1 px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                maxlength="500"
+                            >
+                            <button 
+                                type="submit" 
+                                class="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                id="send-button"
+                            >
+                                <i data-feather="send" class="w-5 h-5"></i>
+                            </button>
+                        </form>
+                        <p class="text-xs text-secondary-500 mt-2">
+                            <span id="char-count">0</span>/500 characters
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="space-y-6">
+                <!-- Entity Selector -->
+                <div class="glass-effect rounded-xl p-6 shadow-lg">
+                    <h3 class="font-semibold text-secondary-900 mb-4">
+                        <i data-feather="user" class="inline w-5 h-5 mr-2"></i>
+                        Select Entity
+                    </h3>
+                    <input 
+                        type="text" 
+                        id="entity-search" 
+                        placeholder="Search by name or ID..."
+                        class="w-full px-4 py-2 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500 mb-3"
+                    >
+                    <select 
+                        id="entity-select" 
+                        class="w-full px-4 py-2 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    >
+                        <option value="">No entity selected</option>
+                    </select>
+                    <div id="selected-entity-info" class="hidden mt-4 p-3 bg-primary-50/20 rounded-lg">
+                        <p class="text-sm font-semibold text-primary-700" id="entity-name">Entity Name</p>
+                        <p class="text-xs text-primary-600" id="entity-id">ID: STU001</p>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="glass-effect rounded-xl p-6 shadow-lg">
+                    <h3 class="font-semibold text-secondary-900 mb-4">
+                        <i data-feather="zap" class="inline w-5 h-5 mr-2"></i>
+                        Quick Actions
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="quickAction('summary')" class="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm disabled:opacity-50" id="btn-summary" disabled>
+                            <i data-feather="file-text" class="inline w-4 h-4 mr-2"></i>
+                            Generate Summary
+                        </button>
+                        <button onclick="quickAction('predict')" class="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm disabled:opacity-50" id="btn-predict" disabled>
+                            <i data-feather="trending-up" class="inline w-4 h-4 mr-2"></i>
+                            Predict Behavior
+                        </button>
+                        <button onclick="quickAction('risk')" class="w-full px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition text-sm disabled:opacity-50" id="btn-risk" disabled>
+                            <i data-feather="alert-triangle" class="inline w-4 h-4 mr-2"></i>
+                            Assess Risk
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Example Questions -->
+                <div class="glass-effect rounded-xl p-6 shadow-lg">
+                    <h3 class="font-semibold text-secondary-900 mb-4">
+                        <i data-feather="help-circle" class="inline w-5 h-5 mr-2"></i>
+                        Example Questions
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="askExample('What are the unusual activity patterns?')" class="w-full text-left px-3 py-2 bg-secondary-100 rounded-lg hover:bg-secondary-200 transition text-sm text-secondary-700">
+                            What are the unusual activity patterns?
+                        </button>
+                        <button onclick="askExample('When is this entity most active?')" class="w-full text-left px-3 py-2 bg-secondary-100 rounded-lg hover:bg-secondary-200 transition text-sm text-secondary-700">
+                            When is this entity most active?
+                        </button>
+                        <button onclick="askExample('What locations does this entity visit most?')" class="w-full text-left px-3 py-2 bg-secondary-100 rounded-lg hover:bg-secondary-200 transition text-sm text-secondary-700">
+                            What locations does this entity visit most?
+                        </button>
+                        <button onclick="askExample('Are there any security concerns?')" class="w-full text-left px-3 py-2 bg-secondary-100 rounded-lg hover:bg-secondary-200 transition text-sm text-secondary-700">
+                            Are there any security concerns?
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // API Configuration - Dynamic URL that works in all environments
+        const API_BASE_URL = window.location.origin + '/api';
+        let selectedEntityId = null;
+        let allEntities = [];
+
+        // Theme toggle
+        
+
+        // Check LLM status
+        async function checkLLMStatus() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/llm/health`);
+                
+                const statusEl = document.getElementById('llm-status');
+                
+                if (!response.ok) {
+                    // Server error - show offline status
+                    statusEl.innerHTML = '<i data-feather="x-circle" class="inline w-4 h-4 mr-2"></i>Model Offline';
+                    statusEl.className = 'px-4 py-2 bg-red-100 text-red-800 rounded-lg text-sm';
+                    feather.replace();
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (data.status === 'ready') {
+                    statusEl.innerHTML = '<i data-feather="check-circle" class="inline w-4 h-4 mr-2"></i>Model Ready';
+                    statusEl.className = 'px-4 py-2 bg-green-100 text-green-800 rounded-lg text-sm';
+                } else {
+                    statusEl.innerHTML = '<i data-feather="alert-circle" class="inline w-4 h-4 mr-2"></i>Model Loading...';
+                    statusEl.className = 'px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg text-sm';
+                }
+                feather.replace();
+            } catch (error) {
+                console.error('LLM health check failed:', error.message);
+                // Show offline status without throwing error
+                const statusEl = document.getElementById('llm-status');
+                if (statusEl) {
+                    statusEl.innerHTML = '<i data-feather="x-circle" class="inline w-4 h-4 mr-2"></i>Model Offline';
+                    statusEl.className = 'px-4 py-2 bg-red-100 text-red-800 rounded-lg text-sm';
+                    feather.replace();
+                }
+            }
+        }
+
+        // Load entities
+        async function loadEntities() {
+            const select = document.getElementById('entity-select');
+            
+            try {
+                // Show loading state
+                select.innerHTML = '<option value="">Loading entities...</option>';
+                
+                // Get auth token
+                const token = localStorage.getItem('access_token');
+                const headers = {};
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                // Fetch all entities (up to 10,000) with authentication
+                const response = await fetch(`${API_BASE_URL}/entities/?limit=10000`, {
+                    credentials: 'include',
+                    headers: headers
+                }).catch(() => null);
+                
+                if (!response || !response.ok) {
+                    // Server error - show fallback message
+                    select.innerHTML = '<option value="">⚠️ Server offline - Cannot load entities</option>';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                // Handle both response formats: {entities: [...]} or [...]
+                allEntities = data.entities || data;
+                
+                console.log(`Loaded ${allEntities.length} entities`);
+                
+                if (allEntities.length === 0) {
+                    select.innerHTML = '<option value="">No entities found - Import dataset first</option>';
+                    
+                    // Show notification
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed top-4 right-4 bg-yellow-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                    notification.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <i data-feather="alert-triangle" class="w-5 h-5"></i>
+                            <div>
+                                <p class="font-semibold">No Entities Found</p>
+                                <p class="text-sm opacity-90">Run: python import_full_dataset.py</p>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(notification);
+                    feather.replace();
+                    setTimeout(() => notification.remove(), 5000);
+                    return;
+                }
+                
+                // Populate dropdown
+                select.innerHTML = '<option value="">Select entity (Type to search...)</option>' +
+                    allEntities.map(e => `
+                        <option value="${e.id}" data-name="${e.name}" data-code="${e.entity_id}">
+                            ${e.name} (${e.entity_id})
+                        </option>
+                    `).join('');
+                
+                // Show success notification
+                const notification = document.createElement('div');
+                notification.className = 'fixed bottom-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm';
+                notification.innerHTML = `
+                    <i data-feather="check-circle" class="inline w-4 h-4 mr-2"></i>
+                    Loaded ${allEntities.length.toLocaleString()} entities
+                `;
+                document.body.appendChild(notification);
+                feather.replace();
+                setTimeout(() => notification.remove(), 3000);
+                
+            } catch (error) {
+                // Silently handle error - already handled above
+                if (!select.innerHTML.includes('Server offline')) {
+                    select.innerHTML = '<option value="">⚠️ Cannot load entities</option>';
+                }
+                
+                // Show error notification
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                notification.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i data-feather="x-circle" class="w-5 h-5"></i>
+                        <div>
+                            <p class="font-semibold">Failed to Load Entities</p>
+                            <p class="text-sm opacity-90">${error.message}</p>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+                feather.replace();
+                setTimeout(() => notification.remove(), 5000);
+            }
+        }
+
+        // Entity selection
+        document.getElementById('entity-select').addEventListener('change', function() {
+            const entityId = this.value;
+            if (entityId) {
+                selectedEntityId = parseInt(entityId);
+                const option = this.options[this.selectedIndex];
+                
+                // Show entity info
+                document.getElementById('selected-entity-info').classList.remove('hidden');
+                document.getElementById('entity-name').textContent = option.dataset.name;
+                document.getElementById('entity-id').textContent = `ID: ${option.dataset.code}`;
+                
+                // Enable quick action buttons
+                document.getElementById('btn-summary').disabled = false;
+                document.getElementById('btn-predict').disabled = false;
+                document.getElementById('btn-risk').disabled = false;
+                
+                addMessage('system', `Selected entity: ${option.dataset.name} (${option.dataset.code})`);
+            } else {
+                selectedEntityId = null;
+                document.getElementById('selected-entity-info').classList.add('hidden');
+                document.getElementById('btn-summary').disabled = true;
+                document.getElementById('btn-predict').disabled = true;
+                document.getElementById('btn-risk').disabled = true;
+            }
+        });
+
+        // Entity search
+        document.getElementById('entity-search').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase().trim();
+            const select = document.getElementById('entity-select');
+            
+            if (!searchTerm) {
+                // Show all entities
+                for (let i = 1; i < select.options.length; i++) {
+                    select.options[i].style.display = '';
+                }
+                select.options[0].textContent = `Select entity (${allEntities.length} total)`;
+                return;
+            }
+            
+            // Filter entities
+            let visibleCount = 0;
+            for (let i = 1; i < select.options.length; i++) {
+                const option = select.options[i];
+                const text = option.textContent.toLowerCase();
+                
+                if (text.includes(searchTerm)) {
+                    option.style.display = '';
+                    visibleCount++;
+                } else {
+                    option.style.display = 'none';
+                }
+            }
+            
+            // Update placeholder with count
+            select.options[0].textContent = visibleCount > 0 
+                ? `${visibleCount} entities found` 
+                : 'No entities match your search';
+        });
+
+        // Character count
+        document.getElementById('chat-input').addEventListener('input', function() {
+            document.getElementById('char-count').textContent = this.value.length;
+        });
+
+        // Chat form submission
+        document.getElementById('chat-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const input = document.getElementById('chat-input');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            // Add user message
+            addMessage('user', question);
+            input.value = '';
+            document.getElementById('char-count').textContent = '0';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Send to API
+            try {
+                const token = localStorage.getItem('access_token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/llm/ask`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: headers,
+                    body: JSON.stringify({
+                        question: question,
+                        entity_id: selectedEntityId,
+                        include_activities: true,
+                        include_predictions: true,
+                        include_alerts: true
+                    })
+                });
+                
+                hideTypingIndicator();
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    addMessage('assistant', `Error: ${error.error || 'Failed to get response'}`);
+                    return;
+                }
+                
+                const data = await response.json();
+                addMessage('assistant', data.answer, data.processing_time);
+                
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('assistant', `Error: ${error.message}`);
+            }
+        });
+
+        // Quick actions
+        async function quickAction(action) {
+            if (!selectedEntityId) {
+                alert('Please select an entity first');
+                return;
+            }
+            
+            showTypingIndicator();
+            
+            try {
+                let endpoint = '';
+                let actionText = '';
+                
+                switch(action) {
+                    case 'summary':
+                        endpoint = `/llm/summary/${selectedEntityId}`;
+                        actionText = 'Generating summary...';
+                        break;
+                    case 'predict':
+                        endpoint = `/llm/predict/${selectedEntityId}`;
+                        actionText = 'Predicting behavior...';
+                        break;
+                    case 'risk':
+                        endpoint = `/llm/risk-assessment/${selectedEntityId}`;
+                        actionText = 'Assessing risk...';
+                        break;
+                }
+                
+                addMessage('user', actionText);
+                
+                const token = localStorage.getItem('access_token');
+                const headers = {};
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                    credentials: 'include',
+                    headers: headers
+                });
+                hideTypingIndicator();
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    addMessage('assistant', `Error: ${error.error || 'Failed to get response'}`);
+                    return;
+                }
+                
+                const data = await response.json();
+                const result = data.summary || data.prediction || data.assessment;
+                addMessage('assistant', result, data.processing_time);
+                
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('assistant', `Error: ${error.message}`);
+            }
+        }
+
+        // Ask example question
+        function askExample(question) {
+            document.getElementById('chat-input').value = question;
+            document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+        }
+
+        // Add message to chat
+        function addMessage(type, content, processingTime = null) {
+            const messagesContainer = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message flex items-start space-x-3';
+            
+            if (type === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="flex-1 flex justify-end">
+                        <div class="bg-primary-500 text-white rounded-lg p-4 shadow max-w-2xl">
+                            <p class="text-sm">${escapeHtml(content)}</p>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-secondary-400 to-secondary-600 flex items-center justify-center flex-shrink-0">
+                        <i data-feather="user" class="w-4 h-4 text-white"></i>
+                    </div>
+                `;
+            } else if (type === 'assistant') {
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center flex-shrink-0">
+                        <i data-feather="cpu" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="flex-1 bg-white rounded-lg p-4 shadow max-w-2xl">
+                        <p class="text-sm text-secondary-900 whitespace-pre-wrap">${escapeHtml(content)}</p>
+                        ${processingTime ? `<p class="text-xs text-secondary-500 mt-2">⚡ ${processingTime}s</p>` : ''}
+                    </div>
+                `;
+            } else if (type === 'system') {
+                messageDiv.innerHTML = `
+                    <div class="flex-1 text-center">
+                        <p class="text-xs text-secondary-500">${escapeHtml(content)}</p>
+                    </div>
+                `;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            feather.replace();
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Typing indicator
+        function showTypingIndicator() {
+            const messagesContainer = document.getElementById('chat-messages');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'flex items-start space-x-3';
+            typingDiv.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center flex-shrink-0">
+                    <i data-feather="cpu" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="bg-white rounded-lg p-4 shadow">
+                    <div class="typing-indicator flex space-x-1">
+                        <span class="w-2 h-2 bg-secondary-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-secondary-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-secondary-400 rounded-full"></span>
+                    </div>
+                </div>
+            `;
+            messagesContainer.appendChild(typingDiv);
+            feather.replace();
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        // Clear chat
+        function clearChat() {
+            const messagesContainer = document.getElementById('chat-messages');
+            messagesContainer.innerHTML = `
+                <div class="chat-message flex items-start space-x-3">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center flex-shrink-0">
+                        <i data-feather="cpu" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="flex-1 bg-white rounded-lg p-4 shadow">
+                        <p class="text-sm text-secondary-900">Chat cleared. How can I help you?</p>
+                    </div>
+                </div>
+            `;
+            feather.replace();
+        }
+
+        // Utility function
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        feather.replace();
+        checkLLMStatus();
+        loadEntities();
+        
+        // Check status every 30 seconds
+        setInterval(checkLLMStatus, 30000);
+    </script>
+
+    <script>
+        // Initialize Vanta.js background
+        let vantaEffect = null;
+        
+        function initVanta() {
+            if (vantaEffect) vantaEffect.destroy();
+            
+            vantaEffect = VANTA.NET({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                color: 0x0ea5e9,
+                backgroundColor: 0xf8fafc,
+                points: 10.00,
+                maxDistance: 20.00,
+                spacing: 15.00
+            });
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVanta);
+        } else {
+            initVanta();
+        }
+
+        // Reinitialize on theme change
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            const originalClick = themeToggle.onclick;
+            
+        }
+    </script>
+
+</body>
+</html>

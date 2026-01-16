@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Camera Capture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        button {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #38a169;
+        }
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+        .btn-secondary {
+            background: #718096;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #4a5568;
+        }
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .video-container.active {
+            display: block;
+        }
+        video, canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        canvas {
+            display: none;
+        }
+        .preview-container {
+            display: none;
+            margin-bottom: 20px;
+        }
+        .preview-container.active {
+            display: block;
+        }
+        .preview-container img {
+            width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .status.info {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Camera Capture</h1>
+        <p class="subtitle">Capture your photo for facial recognition</p>
+        
+        <div id="status" class="status info">
+            <strong>Ready:</strong> Click "Start Camera" to begin
+        </div>
+
+        <div class="button-group">
+            <button id="startBtn" class="btn-primary" onclick="startCamera()">
+                <span class="icon">📹</span>
+                <span>Start Camera</span>
+            </button>
+            <button id="captureBtn" class="btn-success" onclick="capturePhoto()" disabled>
+                <span class="icon">📷</span>
+                <span>Capture Photo</span>
+            </button>
+            <button id="retakeBtn" class="btn-secondary hidden" onclick="retakePhoto()">
+                <span class="icon">🔄</span>
+                <span>Retake</span>
+            </button>
+            <button id="uploadBtn" class="btn-primary hidden" onclick="uploadPhoto()">
+                <span class="icon">☁️</span>
+                <span>Recognize Face</span>
+            </button>
+            <button id="stopBtn" class="btn-danger" onclick="stopCamera()" disabled>
+                <span class="icon">⏹️</span>
+                <span>Stop Camera</span>
+            </button>
+        </div>
+
+        <div id="videoContainer" class="video-container">
+            <video id="video" autoplay playsinline></video>
+        </div>
+
+        <canvas id="canvas"></canvas>
+
+        <div id="previewContainer" class="preview-container">
+            <img id="preview" src="" alt="Captured photo">
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let capturedImageData = null;
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const preview = document.getElementById('preview');
+        const videoContainer = document.getElementById('videoContainer');
+        const previewContainer = document.getElementById('previewContainer');
+        const status = document.getElementById('status');
+        
+        // Buttons
+        const startBtn = document.getElementById('startBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        function updateStatus(message, type = 'info') {
+            status.className = `status ${type}`;
+            status.innerHTML = message;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        async function startCamera() {
+            updateStatus('<strong>Starting camera...</strong> Requesting permission...', 'info');
+            
+            try {
+                // Check if getUserMedia is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API not supported in this browser');
+                }
+
+                // Request camera access
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+
+                // Attach stream to video element
+                video.srcObject = stream;
+                videoContainer.classList.add('active');
+                
+                // Update UI
+                updateStatus('<strong>Camera active!</strong> Position your face in the frame and click "Capture Photo"', 'success');
+                startBtn.disabled = true;
+                captureBtn.disabled = false;
+                stopBtn.disabled = false;
+
+                console.log('✅ Camera started successfully');
+                console.log('Stream tracks:', stream.getTracks().length);
+
+            } catch (error) {
+                console.error('Camera error:', error);
+                
+                let errorMessage = '<strong>Camera Error:</strong> ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Permission denied. Please allow camera access and try again.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found. Please connect a webcam.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage += 'Camera is in use by another application.';
+                } else {
+                    errorMessage += error.message;
+                }
+                
+                updateStatus(errorMessage, 'error');
+            }
+        }
+
+        function capturePhoto() {
+            updateStatus('<strong>Capturing...</strong>', 'info');
+            
+            try {
+                // Set canvas dimensions to match video
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                // Draw video frame to canvas
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+                
+                // Convert to image data
+                capturedImageData = canvas.toDataURL('image/jpeg', 0.9);
+                preview.src = capturedImageData;
+                
+                // Update UI
+                videoContainer.classList.remove('active');
+                previewContainer.classList.add('active');
+                
+                captureBtn.classList.add('hidden');
+                retakeBtn.classList.remove('hidden');
+                uploadBtn.classList.remove('hidden');
+                
+                updateStatus('<strong>Photo captured!</strong> Click "Recognize Face" to identify or "Retake" to try again', 'success');
+                
+                console.log('✅ Photo captured successfully');
+
+            } catch (error) {
+                console.error('Capture error:', error);
+                updateStatus('<strong>Capture failed:</strong> ' + error.message, 'error');
+            }
+        }
+
+        function retakePhoto() {
+            // Reset to camera view
+            videoContainer.classList.add('active');
+            previewContainer.classList.remove('active');
+            
+            captureBtn.classList.remove('hidden');
+            retakeBtn.classList.add('hidden');
+            uploadBtn.classList.add('hidden');
+            
+            capturedImageData = null;
+            
+            updateStatus('<strong>Ready to capture:</strong> Position your face and click "Capture Photo"', 'info');
+            console.log('Reset to camera view');
+        }
+
+        async function uploadPhoto() {
+            if (!capturedImageData) {
+                updateStatus('<strong>Error:</strong> No photo to upload', 'error');
+                return;
+            }
+
+            updateStatus('<strong>Recognizing face...</strong> This may take a few seconds...', 'info');
+            uploadBtn.disabled = true;
+
+            try {
+                // Get token
+                const token = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
+                
+                // Send to facial recognition API with JSON payload
+                const apiResponse = await fetch('/api/facial-recognition/recognize-image', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        image: capturedImageData
+                    })
+                });
+
+                if (!apiResponse.ok) {
+                    const errorText = await apiResponse.text();
+                    console.error('API Error:', apiResponse.status, errorText);
+                    
+                    if (apiResponse.status === 401) {
+                        throw new Error('Authentication required. Please login first.');
+                    } else if (apiResponse.status === 403) {
+                        throw new Error('Access denied. Admin/Security role required.');
+                    }
+                    throw new Error(`Server error: ${apiResponse.status}`);
+                }
+
+                const result = await apiResponse.json();
+                console.log('Recognition result:', result);
+                
+                if (result.matches && result.matches.length > 0) {
+                    const topMatch = result.matches[0];
+                    updateStatus(
+                        `<strong>✅ Recognized!</strong><br>` +
+                        `Name: ${topMatch.entity_name || 'Unknown'}<br>` +
+                        `ID: ${topMatch.entity_code || 'N/A'}<br>` +
+                        `Type: ${topMatch.entity_type || 'N/A'}<br>` +
+                        `Confidence: ${topMatch.confidence ? topMatch.confidence.toFixed(1) : 'N/A'}%`,
+                        'success'
+                    );
+                } else {
+                    updateStatus('<strong>⚠️ No match found</strong> Face not recognized in database', 'error');
+                }
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                updateStatus('<strong>Recognition failed:</strong> ' + error.message, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => {
+                    track.stop();
+                    console.log('Stopped track:', track.kind);
+                });
+                stream = null;
+            }
+            
+            video.srcObject = null;
+            videoContainer.classList.remove('active');
+            previewContainer.classList.remove('active');
+            
+            // Reset buttons
+            startBtn.disabled = false;
+            captureBtn.disabled = true;
+            captureBtn.classList.remove('hidden');
+            stopBtn.disabled = true;
+            retakeBtn.classList.add('hidden');
+            uploadBtn.classList.add('hidden');
+            
+            capturedImageData = null;
+            
+            updateStatus('<strong>Camera stopped.</strong> Click "Start Camera" to begin again', 'info');
+            console.log('✅ Camera stopped');
+        }
+
+        // Log page load
+        console.log('=== SIMPLE CAMERA PAGE LOADED ===');
+        console.log('Camera API supported:', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+        console.log('Ready to capture!');
+    </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+"""
+LLM Service for Campus Security System
+Uses Llama 3.1 8B Instruct for intelligent predictions, summaries, and Q&A
+"""
+
+import os
+import torch
+from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline
+from datetime import datetime
+import json
+from functools import lru_cache
+
+class LlamaService:
+    def __init__(self):
+        self.model_name = "meta-llama/Llama-3.1-8B-Instruct"
+        self.tokenizer = None
+        self.model = None
+        self.pipeline = None
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.max_length = 2048
+        self.temperature = 0.7
+        
+    def initialize(self):
+        """Initialize the model (lazy loading)"""
+        if self.model is None:
+            print(f"Loading Llama 3.1 8B Instruct on {self.device}...")
+            
+            # Load tokenizer
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                self.model_name,
+                token=os.getenv('HUGGINGFACE_TOKEN')  # Required for gated models
+            )
+            
+            # Load model with optimizations
+            self.model = AutoModelForCausalLM.from_pretrained(
+                self.model_name,
+                torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
+                device_map="auto",
+                token=os.getenv('HUGGINGFACE_TOKEN')
+            )
+            
+            # Create pipeline
+            self.pipeline = pipeline(
+                "text-generation",
+                model=self.model,
+                tokenizer=self.tokenizer,
+                max_new_tokens=512,
+                temperature=self.temperature,
+                top_p=0.9,
+                do_sample=True
+            )
+            
+            print("Model loaded successfully!")
+    
+    def build_context(self, entity_data=None, activities=None, predictions=None, alerts=None):
+        """Build context from entity data for RAG"""
+        context_parts = []
+        
+        if entity_data:
+            context_parts.append(f"""
+Entity Profile:
+- Name: {entity_data.get('name', 'Unknown')}
+- ID: {entity_data.get('entity_id', 'Unknown')}
+- Type: {entity_data.get('type', 'Unknown')}
+- Email: {entity_data.get('email', 'N/A')}
+""")
+        
+        if activities:
+            context_parts.append(f"\nRecent Activities ({len(activities)} total):")
+            for i, activity in enumerate(activities[:10], 1):
+                context_parts.append(
+                    f"{i}. {activity.get('activity_type')} at {activity.get('location')} "
+                    f"on {activity.get('timestamp')}"
+                )
+        
+        if predictions:
+            context_parts.append(f"\n\nAI Predictions ({len(predictions)} total):")
+            for i, pred in enumerate(predictions[:5], 1):
+                context_parts.append(
+                    f"{i}. Predicted {pred.get('prediction_type')}: {pred.get('predicted_value')} "
+                    f"(Confidence: {pred.get('confidence')}%)"
+                )
+        
+        if alerts:
+            context_parts.append(f"\n\nSecurity Alerts ({len(alerts)} total):")
+            for i, alert in enumerate(alerts[:5], 1):
+                context_parts.append(
+                    f"{i}. [{alert.get('priority')}] {alert.get('title')}: {alert.get('description')}"
+                )
+        
+        return "\n".join(context_parts)
+    
+    def create_prompt(self, question, context, task_type="qa"):
+        """Create a structured prompt for the model"""
+        
+        system_prompts = {
+            "qa": """You are an AI security analyst for a campus security system. 
+Answer questions about entities, activities, and security patterns based on the provided data.
+Be concise, factual, and security-focused.""",
+            
+            "summary": """You are an AI security analyst. 
+Provide a concise summary of the entity's behavior, highlighting any security concerns or notable patterns.""",
+            
+            "prediction": """You are an AI predictive analyst for campus security.
+Analyze the patterns and predict likely future locations and activities.
+Provide confidence levels and reasoning.""",
+            
+            "risk_assessment": """You are an AI security risk assessor.
+Evaluate the security risk level based on the activity patterns and provide recommendations."""
+        }
+        
+        system_prompt = system_prompts.get(task_type, system_prompts["qa"])
+        
+        prompt = f"""<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+{system_prompt}<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+Context:
+{context}
+
+Question: {question}<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+
+"""
+        return prompt
+    
+    def generate_response(self, prompt, max_tokens=512):
+        """Generate response from the model"""
+        try:
+            self.initialize()
+            
+            # Generate
+            outputs = self.pipeline(
+                prompt,
+                max_new_tokens=max_tokens,
+                return_full_text=False,
+                pad_token_id=self.tokenizer.eos_token_id
+            )
+            
+            response = outputs[0]['generated_text'].strip()
+            return response
+            
+        except Exception as e:
+            print(f"Error generating response: {e}")
+            return f"Error: Unable to generate response. {str(e)}"
+    
+    def answer_question(self, question, context_data):
+        """Answer a question about the data"""
+        context = self.build_context(**context_data)
+        prompt = self.create_prompt(question, context, task_type="qa")
+        return self.generate_response(prompt)
+    
+    def generate_summary(self, context_data):
+        """Generate a summary of entity behavior"""
+        context = self.build_context(**context_data)
+        question = "Provide a comprehensive summary of this entity's behavior and any security concerns."
+        prompt = self.create_prompt(question, context, task_type="summary")
+        return self.generate_response(prompt)
+    
+    def predict_behavior(self, context_data):
+        """Predict future behavior based on patterns"""
+        context = self.build_context(**context_data)
+        question = "Based on the activity patterns, predict the most likely locations and activities for the next 24 hours."
+        prompt = self.create_prompt(question, context, task_type="prediction")
+        return self.generate_response(prompt, max_tokens=256)
+    
+    def assess_risk(self, context_data):
+        """Assess security risk level"""
+        context = self.build_context(**context_data)
+        question = "Assess the security risk level (Low/Medium/High) and provide specific recommendations."
+        prompt = self.create_prompt(question, context, task_type="risk_assessment")
+        return self.generate_response(prompt, max_tokens=256)
+
+# Global instance
+llama_service = LlamaService()
+
+# Utility functions for sanitization
+def sanitize_input(text, max_length=500):
+    """Sanitize user input"""
+    if not text:
+        return ""
+    
+    # Remove potentially harmful characters
+    text = text.strip()
+    
+    # Limit length
+    if len(text) > max_length:
+        text = text[:max_length]
+    
+    # Remove multiple spaces
+    text = " ".join(text.split())
+    
+    return text
+
+def validate_question(question):
+    """Validate question format"""
+    if not question or len(question) < 3:
+        return False, "Question is too short"
+    
+    if len(question) > 500:
+        return False, "Question is too long (max 500 characters)"
+    
+    # Check for potentially harmful patterns
+    harmful_patterns = ['<script', 'javascript:', 'eval(', 'exec(']
+    question_lower = question.lower()
+    for pattern in harmful_patterns:
+        if pattern in question_lower:
+            return False, "Invalid question format"
+    
+    return True, "Valid"

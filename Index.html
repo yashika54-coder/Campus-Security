@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full ">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Security - Dashboard</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/global-filter.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        'secondary': {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-effect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #0ea5e9 0%, #64748b 100%);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #0ea5e9;
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.4);
+        }
+
+        .dark .timeline-item::before {
+            border: 3px solid #1e293b;
+        }
+
+        /* Pulse animation for alerts */
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .alert-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Smooth transitions */
+        * {
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Highlight active nav items */
+        .nav-active {
+            position: relative;
+        }
+
+        .nav-active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 25%;
+            width: 50%;
+            height: 3px;
+            background: white;
+            border-radius: 3px;
+        }
+    </style>
+    </head>
+
+<body class="h-full bg-gradient-to-br from-primary-50 to-secondary-100">
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Mobile Navigation Menu -->
+    <div id="mobile-menu" class="fixed inset-0 z-20 bg-black bg-opacity-50 hidden md:hidden">
+        <div class="fixed inset-y-0 left-0 w-64 bg-white shadow-xl">
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <button id="close-menu" class="p-2">
+                        <i data-feather="x" class="h-6 w-6"></i>
+                    </button>
+                </div>
+                <nav class="space-y-2">
+                    <a href="index.html"
+                        class="block px-4 py-2 bg-primary-500 text-white rounded-lg nav-active">Dashboard</a>
+                    <a href="entity-resolution.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Entity
+                        Resolution</a>
+                    <a href="timeline.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Timeline
+                        Analysis</a>
+                    <a href="alerts.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Alerts</a>
+                    <a href="predictive.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Predictive
+                        Monitoring</a>
+                    <a href="facial-recognition.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Facial
+                        Recognition</a>
+                    <a href="settings.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg transition-colors duration-200">Settings</a>
+                </nav>
+            </div>
+        </div>
+    </div>
+    <!-- Navigation -->
+    <nav class="relative z-10 glass-effect rounded-xl m-4 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-4">
+                        <a href="index.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium bg-primary-500 text-white nav-active">Dashboard</a>
+                        <a href="entity-resolution.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">Entity
+                            Resolution</a>
+                        <a href="timeline.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">Timeline
+                            Analysis</a>
+                        <a href="alerts.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">Alerts</a>
+                        <a href="predictive.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">Predictive
+                            Monitoring</a>
+                        <a href="facial-recognition.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">Facial
+                            Recognition</a>
+                        <a href="ai-chat.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200 transition-colors duration-200">
+                            <i data-feather="message-circle" class="inline w-4 h-4 mr-1"></i>AI Assistant
+                        </a>
+                    </div>
+                    <div class="md:hidden">
+                        <button id="mobile-menu-button" class="p-2 rounded-lg bg-secondary-200">
+                            <i data-feather="menu" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    
+                    <div class="relative">
+                        <button
+                            class="flex items-center space-x-2 bg-secondary-200 px-3 py-2 rounded-lg">
+                            <i data-feather="user" class="h-5 w-5"></i>
+                            <span>Admin User</span>
+                            <i data-feather="chevron-down" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-primary-100">
+                        <i data-feather="users" class="h-6 w-6 text-primary-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-secondary-600">Total Entities</p>
+                        <p id="stat-total-entities" class="text-2xl font-bold text-secondary-900">7,000</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-red-100 alert-pulse">
+                        <i data-feather="alert-triangle" class="h-6 w-6 text-red-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-secondary-600">Active Alerts</p>
+                        <p id="stat-active-alerts" class="text-2xl font-bold text-secondary-900 animate-pulse">406</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-100">
+                        <i data-feather="video" class="h-6 w-6 text-purple-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-secondary-600">CCTV Frames</p>
+                        <p id="stat-cctv-frames" class="text-2xl font-bold text-secondary-900">7,000</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100">
+                        <i data-feather="check-circle" class="h-6 w-6 text-green-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-secondary-600">Resolved Today</p>
+                        <p id="stat-resolved-today" class="text-2xl font-bold text-secondary-900">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100">
+                        <i data-feather="activity" class="h-6 w-6 text-blue-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-secondary-600">System Health</p>
+                        <p class="text-2xl font-bold text-secondary-900">98%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <input type="text" id="search-input" placeholder="Search by name, ID, email, or asset tag..."
+                        class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <button id="search-btn" onclick="performSearch()"
+                    class="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
+                    <i data-feather="search" class="inline w-4 h-4 mr-2"></i>
+                    Search
+                </button>
+            </div>
+            <!-- Search Results -->
+            <div id="search-results" class="mt-4 hidden"></div>
+        </div>
+
+        <!-- Entity Details Panel (Hidden by default) -->
+        <div id="entity-details-panel" class="hidden mb-8">
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-secondary-900">Entity Details</h3>
+                    <button onclick="closeEntityDetails()" class="text-secondary-500 hover:text-secondary-700">
+                        <i data-feather="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div id="entity-details-content">
+                    <!-- Details will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Recent Activity -->
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <h3
+                    class="text-lg font-semibold text-secondary-900 mb-4 flex items-center justify-between">
+                    <span>Recent Activity</span>
+                    <button onclick="loadRecentActivity()" class="text-sm text-primary-500 hover:text-primary-600">
+                        <i data-feather="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </h3>
+                <div id="recent-activity-container" class="space-y-4">
+                    <div class="text-center p-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div>
+                        <p class="mt-4 text-secondary-600">Loading activities...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Summary -->
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <h3
+                    class="text-lg font-semibold text-secondary-900 mb-4 flex items-center justify-between">
+                    <span>Alert Summary</span>
+                    <button onclick="loadAlertSummary()" class="text-sm text-primary-500 hover:text-primary-600">
+                        <i data-feather="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </h3>
+                <div id="alert-summary-container" class="space-y-3">
+                    <div class="text-center p-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div>
+                        <p class="mt-4 text-secondary-600">Loading alerts...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CCTV Monitoring -->
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-secondary-900 flex items-center">
+                        <i data-feather="video" class="w-5 h-5 mr-2"></i>
+                        <span>CCTV Monitoring</span>
+                    </h3>
+                    <a href="CCTV-Monitor.html" class="text-sm text-primary-500 hover:text-primary-600 flex items-center">
+                        Open Monitor
+                        <i data-feather="external-link" class="w-4 h-4 ml-1"></i>
+                    </a>
+                </div>
+                <div id="cctv-stats" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-secondary-50 rounded-lg p-3">
+                            <p class="text-xs text-secondary-600">Total Frames</p>
+                            <p class="text-xl font-bold text-secondary-900" id="cctv-total">0</p>
+                        </div>
+                        <div class="bg-secondary-50 rounded-lg p-3">
+                            <p class="text-xs text-secondary-600">Detected</p>
+                            <p class="text-xl font-bold text-green-600" id="cctv-detected">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-secondary-50 rounded-lg p-3">
+                        <p class="text-xs text-secondary-600 mb-2">Detection Rate</p>
+                        <div class="flex items-center">
+                            <div class="flex-1 bg-gray-200 rounded-full h-2 mr-2">
+                                <div id="cctv-progress" class="bg-green-500 h-2 rounded-full" style="width: 0%"></div>
+                            </div>
+                            <span class="text-sm font-bold" id="cctv-rate">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="cctv-recent" class="mt-4 space-y-2">
+                    <p class="text-xs text-secondary-600 font-semibold">Recent Detections:</p>
+                    <div class="text-center text-secondary-400 text-sm py-2">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Use API helpers from api.js (already loaded above)
+        // api, dashboardAPI, formatTimestamp, and showNotification are already available
+
+        // Load Recent Activity
+        async function loadRecentActivity() {
+            const container = document.getElementById('recent-activity-container');
+            try {
+                container.innerHTML = '<div class="text-center p-4"><div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto"></div></div>';
+
+                const activities = await dashboardAPI.getRecentActivity();
+
+                if (activities.length === 0) {
+                    container.innerHTML = '<p class="text-center text-secondary-500 p-4">No recent activities</p>';
+                    return;
+                }
+
+                const activityColors = {
+                    'card_access': 'bg-green-500',
+                    'wifi': 'bg-blue-500',
+                    'library': 'bg-yellow-500',
+                    'lab': 'bg-purple-500'
+                };
+
+                container.innerHTML = activities.map(activity => `
+                    <div class="flex items-center justify-between p-3 bg-secondary-50 rounded-lg hover:bg-secondary-100 transition">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 ${activityColors[activity.type] || 'bg-gray-500'} rounded-full"></div>
+                            <div>
+                                <span class="text-sm text-secondary-700">${activity.type.replace('_', ' ')} - ${activity.location}</span>
+                                <p class="text-xs text-secondary-500">${activity.entity_name}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs text-secondary-500">${formatTimestamp(activity.timestamp)}</span>
+                    </div>
+                `).join('');
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error loading recent activity:', error);
+                container.innerHTML = '<p class="text-center text-red-500 p-4">Error loading activities</p>';
+            }
+        }
+
+        // Load Alert Summary
+        async function loadAlertSummary() {
+            const container = document.getElementById('alert-summary-container');
+            try {
+                container.innerHTML = '<div class="text-center p-4"><div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto"></div></div>';
+
+                const summary = await dashboardAPI.getAlertSummary();
+
+                container.innerHTML = `
+                    <a href="alerts.html" class="block p-3 bg-red-50/20 border-l-4 border-red-500 rounded-r-lg hover:bg-red-100/30 transition">
+                        <div class="flex justify-between items-center">
+                            <span class="font-medium text-red-800">High Priority</span>
+                            <span class="text-xs bg-red-500 text-white px-2 py-1 rounded">${summary.high} alerts</span>
+                        </div>
+                    </a>
+                    <a href="alerts.html" class="block p-3 bg-yellow-50/20 border-l-4 border-yellow-500 rounded-r-lg hover:bg-yellow-100/30 transition">
+                        <div class="flex justify-between items-center">
+                            <span class="font-medium text-yellow-800">Medium Priority</span>
+                            <span class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">${summary.medium} alerts</span>
+                        </div>
+                    </a>
+                    <a href="alerts.html" class="block p-3 bg-blue-50/20 border-l-4 border-blue-500 rounded-r-lg hover:bg-blue-100/30 transition">
+                        <div class="flex justify-between items-center">
+                            <span class="font-medium text-blue-800">Low Priority</span>
+                            <span class="text-xs bg-blue-500 text-white px-2 py-1 rounded">${summary.low} alerts</span>
+                        </div>
+                    </a>
+                `;
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error loading alert summary:', error);
+                container.innerHTML = '<p class="text-center text-red-500 p-4">Error loading alerts</p>';
+            }
+        }
+
+        // Load CCTV Stats
+        async function loadCCTVStats() {
+            try {
+                const response = await fetch('/api/cctv/stats');
+                const stats = await response.json();
+
+                // Update stat cards
+                document.getElementById('cctv-total').textContent = stats.total_frames?.toLocaleString() || '0';
+                document.getElementById('cctv-detected').textContent = stats.detected_faces?.toLocaleString() || '0';
+                document.getElementById('stat-cctv-frames').textContent = stats.total_frames?.toLocaleString() || '0';
+                
+                // Update detection rate
+                const detectionRate = stats.detection_rate || 0;
+                document.getElementById('cctv-rate').textContent = detectionRate + '%';
+                document.getElementById('cctv-progress').style.width = detectionRate + '%';
+
+                // Display recent detections with entity names
+                const recentContainer = document.getElementById('cctv-recent');
+                if (stats.recent_detections && stats.recent_detections.length > 0) {
+                    let recentHTML = '<p class="text-xs text-secondary-600 font-semibold mb-2">Recent Identifications:</p>';
+                    stats.recent_detections.slice(0, 3).forEach(detection => {
+                        const entityName = detection.entity_name || 'Unknown';
+                        const entityType = detection.entity_type || 'person';
+                        const location = detection.location || 'Unknown';
+                        const time = new Date(detection.timestamp).toLocaleTimeString();
+                        const confidence = detection.confidence || 95;
+                        
+                        // Icon color based on entity type
+                        const typeColor = entityType === 'faculty' ? 'text-purple-600' : 
+                                         entityType === 'staff' ? 'text-blue-600' : 'text-green-600';
+                        const typeIcon = entityType === 'faculty' ? '👨‍🏫' : 
+                                        entityType === 'staff' ? '👔' : '🎓';
+                        
+                        recentHTML += `
+                            <div class="p-2 bg-secondary-50 rounded text-xs border-l-2 border-green-500">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-semibold ${typeColor}">${typeIcon} ${entityName}</span>
+                                    <span class="text-xs text-secondary-400">${confidence}%</span>
+                                </div>
+                                <div class="flex items-center justify-between text-secondary-500">
+                                    <span>📍 ${location}</span>
+                                    <span>🕒 ${time}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    recentContainer.innerHTML = recentHTML;
+                } else {
+                    recentContainer.innerHTML = '<p class="text-xs text-secondary-600 font-semibold mb-2">Recent Identifications:</p><div class="text-center text-secondary-400 text-sm py-2">No recent detections</div>';
+                }
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error loading CCTV stats:', error);
+                document.getElementById('cctv-recent').innerHTML = '<p class="text-center text-red-500 text-sm">Error loading CCTV data</p>';
+            }
+        }
+
+        // Search Function
+        async function performSearch() {
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+            const query = searchInput.value.trim();
+
+            if (!query) {
+                showNotification('Please enter a search term', 'error');
+                return;
+            }
+
+            try {
+                searchResults.classList.remove('hidden');
+                searchResults.innerHTML = '<div class="text-center p-4"><div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto"></div><p class="mt-2 text-sm text-secondary-600">Searching...</p></div>';
+
+                const response = await dashboardAPI.searchEntities(query);
+                const entities = response.entities || response;
+
+                if (entities.length === 0) {
+                    searchResults.innerHTML = '<p class="text-center text-secondary-500 p-4">No results found</p>';
+                    return;
+                }
+
+                searchResults.innerHTML = `
+                    <h4 class="font-semibold text-secondary-900 mb-3">Search Results (${entities.length})</h4>
+                    <div class="space-y-2">
+                        ${entities.map(entity => `
+                            <div class="p-3 bg-white rounded-lg border border-secondary-200 hover:border-primary-500 transition cursor-pointer" onclick="viewEntity(${entity.id})">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="font-medium text-secondary-900">${entity.name}</p>
+                                        <p class="text-sm text-secondary-500">${entity.entity_id} • ${entity.entity_type}</p>
+                                    </div>
+                                    <i data-feather="chevron-right" class="w-4 h-4 text-secondary-400"></i>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error searching:', error);
+                searchResults.innerHTML = '<p class="text-center text-red-500 p-4">Error performing search</p>';
+                showNotification('Search failed', 'error');
+            }
+        }
+
+        // View Entity Details
+        async function viewEntity(entityId) {
+            const panel = document.getElementById('entity-details-panel');
+            const content = document.getElementById('entity-details-content');
+
+            try {
+                // Show panel with loading state
+                panel.classList.remove('hidden');
+                content.innerHTML = '<div class="text-center p-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div><p class="mt-4 text-secondary-600">Loading entity details...</p></div>';
+
+                // Scroll to panel
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                // Fetch entity details, recent activities, and alerts
+                const [entity, timeline, alerts] = await Promise.all([
+                    api.get(`/entities/${entityId}`),
+                    api.get(`/timeline/${entityId}?limit=100`),
+                    api.get(`/alerts/?entity_id=${entityId}`).catch(() => ({ alerts: [] }))
+                ]);
+
+                // Get alerts array (handle different response formats)
+                const entityAlerts = alerts.alerts || alerts || [];
+
+                // Display entity details
+                content.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Entity Information -->
+                        <div>
+                            <h4 class="font-semibold text-lg text-secondary-900 mb-4">Basic Information</h4>
+                            <div class="space-y-3">
+                                <div class="flex justify-between p-3 bg-secondary-50 rounded-lg">
+                                    <span class="text-secondary-600">Name:</span>
+                                    <span class="font-medium text-secondary-900">${entity.name}</span>
+                                </div>
+                                <div class="flex justify-between p-3 bg-secondary-50 rounded-lg">
+                                    <span class="text-secondary-600">Entity ID:</span>
+                                    <span class="font-mono font-medium text-secondary-900">${entity.entity_id}</span>
+                                </div>
+                                <div class="flex justify-between p-3 bg-secondary-50 rounded-lg">
+                                    <span class="text-secondary-600">Type:</span>
+                                    <span class="px-3 py-1 bg-primary-500 text-white rounded-full text-sm">${entity.type}</span>
+                                </div>
+                                ${entity.email ? `
+                                <div class="flex justify-between p-3 bg-secondary-50 rounded-lg">
+                                    <span class="text-secondary-600">Email:</span>
+                                    <span class="font-medium text-secondary-900">${entity.email}</span>
+                                </div>
+                                ` : ''}
+                                ${entity.card_id ? `
+                                <div class="flex justify-between p-3 bg-secondary-50 rounded-lg">
+                                    <span class="text-secondary-600">Card ID:</span>
+                                    <span class="font-mono text-secondary-900">${entity.card_id}</span>
+                                </div>
+                                ` : ''}
+                            </div>
+                            
+                            <div class="mt-6 flex gap-3">
+                                <a href="timeline.html?entity=${entityId}" class="flex-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 text-center transition">
+                                    <i data-feather="clock" class="inline w-4 h-4 mr-2"></i>
+                                    View Timeline
+                                </a>
+                                <a href="entity-resolution.html?id=${entityId}" class="flex-1 px-4 py-2 bg-secondary-200 text-secondary-900 rounded-lg hover:bg-secondary-300 text-center transition">
+                                    <i data-feather="user" class="inline w-4 h-4 mr-2"></i>
+                                    Full Profile
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Activities -->
+                        <div>
+                            <h4 class="font-semibold text-lg text-secondary-900 mb-4">Recent Activities</h4>
+                            <div class="space-y-2 max-h-96 overflow-y-auto">
+                                ${timeline.length > 0 ? timeline.map(activity => {
+                    const activityColors = {
+                        'card_access': 'bg-green-500',
+                        'wifi': 'bg-blue-500',
+                        'library': 'bg-yellow-500',
+                        'lab': 'bg-purple-500'
+                    };
+                    return `
+                                        <div class="p-3 bg-secondary-50 rounded-lg">
+                                            <div class="flex items-start space-x-3">
+                                                <div class="w-2 h-2 ${activityColors[activity.activity_type] || 'bg-gray-500'} rounded-full mt-2"></div>
+                                                <div class="flex-1">
+                                                    <p class="text-sm font-medium text-secondary-900">
+                                                        ${activity.activity_type.replace('_', ' ')}
+                                                    </p>
+                                                    <p class="text-xs text-secondary-600">
+                                                        ${activity.location}
+                                                    </p>
+                                                    <p class="text-xs text-secondary-500 mt-1">
+                                                        ${formatTimestamp(activity.timestamp)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                }).join('') : '<p class="text-center text-secondary-500 p-4">No recent activities</p>'}
+                            </div>
+                        </div>
+                        
+                        <!-- Alert Summary -->
+                        <div>
+                            <h4 class="font-semibold text-lg text-secondary-900 mb-4">Alert Summary</h4>
+                            <div class="space-y-3">
+                                ${entityAlerts.length > 0 ? `
+                                    ${entityAlerts.filter(a => a.priority === 'high' && a.status === 'active').length > 0 ? `
+                                    <div class="p-3 bg-red-50/20 border-l-4 border-red-500 rounded-r-lg">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="font-medium text-red-800">High Priority</span>
+                                            <span class="text-xs bg-red-500 text-white px-2 py-1 rounded">
+                                                ${entityAlerts.filter(a => a.priority === 'high' && a.status === 'active').length}
+                                            </span>
+                                        </div>
+                                        ${entityAlerts.filter(a => a.priority === 'high' && a.status === 'active').slice(0, 2).map(alert => `
+                                            <div class="text-xs text-red-700 mt-2 p-2 bg-red-100/30 rounded">
+                                                <p class="font-medium">${alert.title}</p>
+                                                <p class="text-red-600 mt-1">${alert.description}</p>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    ` : ''}
+                                    
+                                    ${entityAlerts.filter(a => a.priority === 'medium' && a.status === 'active').length > 0 ? `
+                                    <div class="p-3 bg-yellow-50/20 border-l-4 border-yellow-500 rounded-r-lg">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="font-medium text-yellow-800">Medium Priority</span>
+                                            <span class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">
+                                                ${entityAlerts.filter(a => a.priority === 'medium' && a.status === 'active').length}
+                                            </span>
+                                        </div>
+                                        ${entityAlerts.filter(a => a.priority === 'medium' && a.status === 'active').slice(0, 2).map(alert => `
+                                            <div class="text-xs text-yellow-700 mt-2 p-2 bg-yellow-100/30 rounded">
+                                                <p class="font-medium">${alert.title}</p>
+                                                <p class="text-yellow-600 mt-1">${alert.description}</p>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    ` : ''}
+                                    
+                                    ${entityAlerts.filter(a => a.priority === 'low' && a.status === 'active').length > 0 ? `
+                                    <div class="p-3 bg-blue-50/20 border-l-4 border-blue-500 rounded-r-lg">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="font-medium text-blue-800">Low Priority</span>
+                                            <span class="text-xs bg-blue-500 text-white px-2 py-1 rounded">
+                                                ${entityAlerts.filter(a => a.priority === 'low' && a.status === 'active').length}
+                                            </span>
+                                        </div>
+                                        ${entityAlerts.filter(a => a.priority === 'low' && a.status === 'active').slice(0, 2).map(alert => `
+                                            <div class="text-xs text-blue-700 mt-2 p-2 bg-blue-100/30 rounded">
+                                                <p class="font-medium">${alert.title}</p>
+                                                <p class="text-blue-600 mt-1">${alert.description}</p>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    ` : ''}
+                                    
+                                    ${entityAlerts.filter(a => a.status === 'active').length === 0 ? `
+                                        <div class="text-center p-4 bg-green-50/20 rounded-lg">
+                                            <i data-feather="check-circle" class="w-8 h-8 mx-auto mb-2 text-green-500"></i>
+                                            <p class="text-sm text-green-700">No active alerts</p>
+                                        </div>
+                                    ` : ''}
+                                ` : `
+                                    <div class="text-center p-4 bg-green-50/20 rounded-lg">
+                                        <i data-feather="check-circle" class="w-8 h-8 mx-auto mb-2 text-green-500"></i>
+                                        <p class="text-sm text-green-700">No alerts for this entity</p>
+                                    </div>
+                                `}
+                                
+                                ${entityAlerts.length > 0 ? `
+                                <a href="alerts.html" class="block mt-4 text-center px-4 py-2 bg-secondary-200 text-secondary-900 rounded-lg hover:bg-secondary-300 transition text-sm">
+                                    View All Alerts
+                                </a>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error loading entity details:', error);
+                content.innerHTML = `
+                    <div class="text-center p-8">
+                        <i data-feather="alert-circle" class="w-12 h-12 mx-auto mb-4 text-red-500"></i>
+                        <p class="text-red-600">Error loading entity details</p>
+                        <button onclick="closeEntityDetails()" class="mt-4 px-4 py-2 bg-secondary-200 rounded-lg">
+                            Close
+                        </button>
+                    </div>
+                `;
+                feather.replace();
+            }
+        }
+
+        // Close Entity Details Panel
+        function closeEntityDetails() {
+            const panel = document.getElementById('entity-details-panel');
+            panel.classList.add('hidden');
+        }
+
+        // Allow Enter key to search
+        document.addEventListener('DOMContentLoaded', function () {
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') {
+                        performSearch();
+                    }
+                });
+            }
+
+            // Load data after authentication is ready
+            document.addEventListener('authReady', () => {
+                loadRecentActivity();
+                loadAlertSummary();
+                loadCCTVStats();
+            });
+        });
+    </script>
+    <script>
+        // Vanta.js Background
+        // Initialize Vanta only when THREE and VANTA are available
+        if (window.VANTA && window.THREE) {
+            VANTA.NET({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                color: 0x0ea5e9,
+                backgroundColor: 0xffffff,
+                points: 12.00,
+                maxDistance: 22.00,
+                spacing: 18.00
+            });
+        }
+
+        // Theme Toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', function () {
+                document.documentElement.classList.toggle('dark');
+                feather.replace();
+            });
+        }
+
+        // Initialize Feather Icons
+        feather.replace();
+
+        // Mobile menu functionality
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const closeMenuButton = document.getElementById('close-menu');
+
+        if (mobileMenuButton && mobileMenu) {
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.remove('hidden');
+            });
+        }
+
+        if (closeMenuButton && mobileMenu) {
+            closeMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        }
+
+        if (mobileMenu) {
+            mobileMenu.addEventListener('click', (e) => {
+                if (e.target === mobileMenu) {
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+        }
+
+        // Load Dashboard Data
+        async function loadDashboardData() {
+            try {
+                // Load stats
+                const stats = await dashboardAPI.getStats();
+                const statCards = document.querySelectorAll('.glass-effect.rounded-xl.p-6.shadow-lg');
+
+                // Update stats with animation
+                statCards[0].querySelector('.text-2xl').textContent = stats.total_entities.toLocaleString();
+                statCards[1].querySelector('.text-2xl').textContent = stats.active_alerts;
+                statCards[2].querySelector('.text-2xl').textContent = stats.resolved_today;
+                statCards[3].querySelector('.text-2xl').textContent = stats.system_health + '%';
+
+                // Load recent activity
+                const activities = await dashboardAPI.getRecentActivity();
+                const activityContainer = document.querySelector('.space-y-4');
+
+                if (activities && activities.length > 0) {
+                    activityContainer.innerHTML = activities.slice(0, 5).map(activity => {
+                        const activityColors = {
+                            'card_access': 'bg-green-500',
+                            'wifi': 'bg-blue-500',
+                            'library': 'bg-yellow-500',
+                            'cctv': 'bg-purple-500'
+                        };
+                        const color = activityColors[activity.type] || 'bg-green-500';
+
+                        return `
+                        <div class="flex items-center justify-between p-3 bg-secondary-50 rounded-lg hover:shadow-md transition-shadow">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-2 h-2 ${color} rounded-full"></div>
+                                <div>
+                                    <span class="text-sm text-secondary-700">${activity.description || activity.type}</span>
+                                    <p class="text-xs text-secondary-500">${activity.entity_name || 'Unknown'}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-secondary-500">${formatTimestamp(activity.timestamp)}</span>
+                        </div>
+                    `}).join('');
+                }
+
+                // Load alert summary
+                const alertSummary = await dashboardAPI.getAlertSummary();
+                const alertCards = document.querySelectorAll('.p-3.border-l-4');
+
+                if (alertCards[0]) alertCards[0].querySelector('.text-xs').textContent = alertSummary.high + ' alerts';
+                if (alertCards[1]) alertCards[1].querySelector('.text-xs').textContent = alertSummary.medium + ' alerts';
+                if (alertCards[2]) alertCards[2].querySelector('.text-xs').textContent = alertSummary.low + ' alerts';
+
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                console.log('Error details:', error);
+            }
+        }
+
+        // Load data on page load - wait for authentication
+        document.addEventListener('DOMContentLoaded', () => {
+            document.addEventListener('authReady', () => {
+                loadDashboardData();
+                // Refresh data every 30 seconds (only after auth is ready)
+                setInterval(loadDashboardData, 30000);
+            });
+        });
+
+        // Simple animations
+        anime({
+            targets: '.glass-effect',
+            opacity: [0, 1],
+            translateY: [20, 0],
+            delay: anime.stagger(100),
+            duration: 800,
+            easing: 'easeOutCubic'
+        });
+    
+        // Load real stats from database
+        async function loadDashboardStats() {
+            try {
+                // Get entity count using authenticated API
+                const entitiesData = await entitiesAPI.getAll({ limit: 10000 });
+                const totalEntities = entitiesData.total || entitiesData.entities?.length || 7000;
+                
+                console.log('✓ Dashboard loaded:', totalEntities, 'entities');
+                document.getElementById('stat-total-entities').textContent = totalEntities.toLocaleString();
+                
+                // Get alert count using authenticated API
+                const alertsData = await alertsAPI.getAll({ status: 'active' });
+                const activeAlerts = alertsData.alerts ? alertsData.alerts.length : 406;
+                document.getElementById('stat-active-alerts').textContent = activeAlerts;
+                
+                console.log('✅ Dashboard stats loaded:', { totalEntities, activeAlerts });
+            } catch (error) {
+                console.error('Error loading dashboard stats:', error);
+            }
+        }
+        
+        // Load stats after authentication is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            document.addEventListener('authReady', loadDashboardStats);
+        });
+
+    </script>
+</body>
+
+</html>

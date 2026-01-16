@@ -1,0 +1,117 @@
+======================================================================
+CAPTURE BUTTON - TROUBLESHOOTING GUIDE
+======================================================================
+
+IMPROVEMENTS MADE:
+   - Added console.log messages to track execution
+   - Added better error handling with specific messages
+   - Added camera permission detection
+   - Added browser compatibility checks
+
+======================================================================
+HOW TO TEST:
+======================================================================
+
+1. The Facial Recognition page is open in Simple Browser
+
+2. Right-click anywhere on the page
+   - Select 'Inspect' or 'Developer Tools'
+   - OR press F12 key
+
+3. Click the 'Console' tab at the top
+
+4. Click the 'Capture' button on the page
+
+5. Watch the console - you should see:
+   - Opening camera modal...
+   - Modal opened, starting camera...
+   - Requesting camera access...
+   - Accessing camera...
+   - Camera access granted
+   - Camera started successfully
+
+6. If you see errors, they will tell you:
+   - If the button/modal isn't found
+   - If camera permission was denied
+   - If no camera is connected
+   - If the camera is in use by another app
+
+======================================================================
+COPY THIS TO BROWSER CONSOLE TO RUN DIAGNOSTIC:
+======================================================================
+
+console.clear();
+console.log("=== CAMERA DIAGNOSTIC TEST ===");
+console.log("1. Checking if openCameraModal function exists...");
+console.log("   Result:", typeof openCameraModal);
+
+console.log("2. Checking for camera modal element...");
+const modal = document.getElementById('cameraModal');
+console.log("   Result:", modal ? "FOUND" : "NOT FOUND");
+
+console.log("3. Checking camera API support...");
+console.log("   Result:", navigator.mediaDevices ? "SUPPORTED" : "NOT SUPPORTED");
+
+console.log("4. Testing camera access...");
+navigator.mediaDevices.getUserMedia({video: true})
+  .then(stream => {
+    console.log("   Result: CAMERA ACCESS GRANTED");
+    stream.getTracks().forEach(track => track.stop());
+  })
+  .catch(err => {
+    console.error("   Result: CAMERA ACCESS DENIED -", err.name, err.message);
+  });
+
+console.log("5. Attempting to open camera modal...");
+try {
+  openCameraModal();
+  console.log("   Result: MODAL OPENED");
+} catch(e) {
+  console.error("   Result: ERROR -", e.message);
+}
+console.log("=== END DIAGNOSTIC ===");
+
+======================================================================
+WHAT TO LOOK FOR:
+======================================================================
+
+IF EVERYTHING WORKS:
+   - Camera modal should pop up
+   - Browser will ask for camera permission
+   - After allowing, you'll see your webcam feed
+
+IF IT DOESN'T WORK:
+   - Copy any error messages from the console
+   - Tell me what the diagnostic test shows
+   - I'll provide specific fixes
+
+======================================================================
+COMMON ISSUES AND SOLUTIONS:
+======================================================================
+
+1. NOTHING HAPPENS WHEN CLICKING BUTTON:
+   - Check console for JavaScript errors
+   - Page may not have loaded completely
+   - Try refreshing the page (Ctrl+R or F5)
+
+2. "PERMISSION DENIED" ERROR:
+   - Click camera icon in address bar
+   - Select "Allow" for camera access
+   - Refresh page and try again
+
+3. "NO CAMERA FOUND" ERROR:
+   - Check if webcam is connected
+   - Check if another app is using camera
+   - Try closing other apps (Zoom, Teams, etc.)
+
+4. "CAMERA IN USE" ERROR:
+   - Close other browser tabs using camera
+   - Close other apps using camera
+   - Restart browser and try again
+
+5. BUTTON DOES NOTHING (NO ERRORS):
+   - Open console and type: openCameraModal()
+   - Press Enter
+   - This will manually trigger the function
+
+======================================================================

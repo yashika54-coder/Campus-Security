@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Monitoring - Campus Security</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .video-feed {
+            background: #000;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .match-badge {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .detection-box {
+            border: 3px solid #10b981;
+            position: absolute;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 mb-8 text-white shadow-2xl">
+            <h1 class="text-3xl font-bold mb-2">🎥 CCTV Monitoring System</h1>
+            <p class="text-blue-100">Real-time facial recognition from CCTV feeds</p>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="bg-white rounded-xl p-6 mb-6 shadow-lg">
+            <h2 class="text-xl font-bold mb-4">Camera Controls</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Camera ID</label>
+                    <input type="text" id="cameraId" value="CCTV-01" 
+                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Location</label>
+                    <input type="text" id="location" value="Main Entrance" 
+                        class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Processing Mode</label>
+                    <select id="mode" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="single">Single Frame</option>
+                        <option value="batch">Batch Upload</option>
+                        <option value="live">Live Stream</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <button onclick="selectFrames()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+                    📁 Select CCTV Frames
+                </button>
+                <button onclick="startProcessing()" id="processBtn" disabled
+                    class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition disabled:bg-gray-400">
+                    ▶️ Process Frames
+                </button>
+                <button onclick="clearResults()"
+                    class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold transition">
+                    🗑️ Clear Results
+                </button>
+            </div>
+
+            <input type="file" id="frameInput" accept="image/*" multiple class="hidden" onchange="handleFrameSelect(event)">
+        </div>
+
+        <!-- Live Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Current Frame -->
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4">Current Frame</h3>
+                <div class="video-feed">
+                    <img id="currentFrame" class="max-w-full max-h-96" style="display:none;">
+                    <span id="noFrame" class="text-gray-400">No frame loaded</span>
+                </div>
+                <div id="frameInfo" class="mt-4 text-sm text-gray-600"></div>
+            </div>
+
+            <!-- Detection Results -->
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4">Detection Results</h3>
+                <div id="detectionResults" class="space-y-3 max-h-96 overflow-y-auto">
+                    <p class="text-gray-400 text-center py-8">No detections yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Processing Log -->
+        <div class="bg-white rounded-xl p-6 shadow-lg">
+            <h3 class="text-lg font-bold mb-4">Processing Log</h3>
+            <div id="processingLog" class="bg-gray-50 rounded-lg p-4 max-h-64 overflow-y-auto font-mono text-sm">
+                <div class="text-gray-400">Ready to process frames...</div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-blue-600" id="totalFrames">0</div>
+                <div class="text-gray-600 text-sm mt-2">Total Frames</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-green-600" id="detectedFaces">0</div>
+                <div class="text-gray-600 text-sm mt-2">Faces Detected</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-purple-600" id="matchedFaces">0</div>
+                <div class="text-gray-600 text-sm mt-2">Matched Faces</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-orange-600" id="processingTime">0s</div>
+                <div class="text-gray-600 text-sm mt-2">Processing Time</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFrames = [];
+        let stats = { total: 0, detected: 0, matched: 0, time: 0 };
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('processingLog');
+            const time = new Date().toLocaleTimeString();
+            const colors = {
+                info: 'text-blue-600',
+                success: 'text-green-600',
+                error: 'text-red-600',
+                warning: 'text-orange-600'
+            };
+            
+            const entry = document.createElement('div');
+            entry.className = `${colors[type] || 'text-gray-600'} mb-1`;
+            entry.textContent = `[${time}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function selectFrames() {
+            document.getElementById('frameInput').click();
+        }
+
+        function handleFrameSelect(event) {
+            selectedFrames = Array.from(event.target.files);
+            document.getElementById('processBtn').disabled = false;
+            log(`Selected ${selectedFrames.length} frame(s)`, 'success');
+            
+            // Show first frame
+            if (selectedFrames.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('currentFrame');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    document.getElementById('noFrame').style.display = 'none';
+                    document.getElementById('frameInfo').innerHTML = `
+                        <strong>File:</strong> ${selectedFrames[0].name}<br>
+                        <strong>Size:</strong> ${(selectedFrames[0].size / 1024).toFixed(2)} KB<br>
+                        <strong>Frames loaded:</strong> ${selectedFrames.length}
+                    `;
+                };
+                reader.readAsDataURL(selectedFrames[0]);
+            }
+        }
+
+        async function startProcessing() {
+            if (selectedFrames.length === 0) {
+                alert('Please select frames first');
+                return;
+            }
+
+            const mode = document.getElementById('mode').value;
+            const cameraId = document.getElementById('cameraId').value;
+            const location = document.getElementById('location').value;
+
+            log(`Starting ${mode} processing...`, 'info');
+            const startTime = Date.now();
+
+            try {
+                document.getElementById('processBtn').disabled = true;
+
+                if (mode === 'batch') {
+                    await processBatch(cameraId, location);
+                } else {
+                    await processSingle(cameraId, location);
+                }
+
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+                stats.time = elapsed;
+                updateStats();
+                log(`Processing complete in ${elapsed}s`, 'success');
+
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+                console.error(error);
+            } finally {
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+
+        async function processSingle(cameraId, location) {
+            stats.total = selectedFrames.length;
+            
+            for (let i = 0; i < selectedFrames.length; i++) {
+                const frame = selectedFrames[i];
+                log(`Processing frame ${i + 1}/${selectedFrames.length}: ${frame.name}...`);
+                
+                const base64 = await fileToBase64(frame);
+                
+                const response = await fetch('/api/cctv/upload-frame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        frame: base64,
+                        camera_id: cameraId,
+                        location: location
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                displayResults(result, i);
+                stats.detected += result.faces_detected;
+                if (result.matches && result.matches.length > 0) stats.matched++;
+                updateStats();
+
+                // Show frame
+                if (i < selectedFrames.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    showFrame(i + 1);
+                }
+            }
+        }
+
+        async function processBatch(cameraId, location) {
+            log('Preparing batch upload...', 'info');
+            
+            const frames = await Promise.all(
+                selectedFrames.map(file => fileToBase64(file))
+            );
+
+            stats.total = frames.length;
+            updateStats();
+
+            const response = await fetch('/api/cctv/batch-upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    frames: frames,
+                    camera_id: cameraId,
+                    location: location
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+
+            const result = await response.json();
+            log(`Batch processed: ${result.processed}/${result.total_frames} frames`, 'success');
+            
+            result.results.forEach((r, i) => {
+                if (!r.error) {
+                    displayResults(r, i);
+                    stats.detected += r.faces_detected || 0;
+                    if (r.top_match) stats.matched++;
+                }
+            });
+            updateStats();
+        }
+
+        function displayResults(result, index) {
+            const container = document.getElementById('detectionResults');
+            if (container.children[0]?.textContent.includes('No detections')) {
+                container.innerHTML = '';
+            }
+
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'bg-gray-50 rounded-lg p-4 border-l-4';
+            
+            if (result.matches && result.matches.length > 0) {
+                const match = result.matches[0];
+                resultDiv.classList.add('border-green-500');
+                resultDiv.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-green-600">✓ Match Found</span>
+                        <span class="text-xs text-gray-500">Frame #${index + 1}</span>
+                    </div>
+                    <div class="text-sm">
+                        <div><strong>Name:</strong> ${match.entity_name}</div>
+                        <div><strong>ID:</strong> ${match.entity_code}</div>
+                        <div><strong>Type:</strong> ${match.entity_type}</div>
+                        <div><strong>Confidence:</strong> <span class="text-green-600 font-bold">${match.confidence}%</span></div>
+                    </div>
+                `;
+            } else {
+                resultDiv.classList.add('border-gray-300');
+                resultDiv.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">No match found</span>
+                        <span class="text-xs text-gray-500">Frame #${index + 1}</span>
+                    </div>
+                `;
+            }
+
+            container.appendChild(resultDiv);
+        }
+
+        function showFrame(index) {
+            if (index < selectedFrames.length) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('currentFrame').src = e.target.result;
+                };
+                reader.readAsDataURL(selectedFrames[index]);
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('totalFrames').textContent = stats.total;
+            document.getElementById('detectedFaces').textContent = stats.detected;
+            document.getElementById('matchedFaces').textContent = stats.matched;
+            document.getElementById('processingTime').textContent = stats.time + 's';
+        }
+
+        function clearResults() {
+            selectedFrames = [];
+            stats = { total: 0, detected: 0, matched: 0, time: 0 };
+            updateStats();
+            document.getElementById('detectionResults').innerHTML = '<p class="text-gray-400 text-center py-8">No detections yet</p>';
+            document.getElementById('processingLog').innerHTML = '<div class="text-gray-400">Ready to process frames...</div>';
+            document.getElementById('currentFrame').style.display = 'none';
+            document.getElementById('noFrame').style.display = 'block';
+            document.getElementById('frameInfo').innerHTML = '';
+            document.getElementById('frameInput').value = '';
+            document.getElementById('processBtn').disabled = true;
+            log('Results cleared', 'info');
+        }
+
+        // Log page load
+        log('CCTV Monitoring System initialized', 'success');
+    </script>
+</body>
+</html>

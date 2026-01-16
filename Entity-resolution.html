@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Security - Entity Resolution (Fast Pagination v2.0)</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/global-filter.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        'secondary': {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .confidence-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .dark .confidence-bar {
+            background: #334155;
+        }
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    </head>
+<body class="h-full bg-gradient-to-br from-primary-50 to-secondary-100">
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-effect rounded-xl m-4 shadow-xl relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-4">
+                        <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Dashboard</a>
+                        <a href="entity-resolution.html" class="px-3 py-2 rounded-md text-sm font-medium bg-primary-500 text-white">Entity Resolution</a>
+                        <a href="timeline.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Timeline Analysis</a>
+                        <a href="alerts.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Alerts</a>
+                        <a href="predictive.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Predictive Monitoring</a>
+                        <a href="facial-recognition.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Facial Recognition</a>
+                        <a href="ai-chat.html" class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">
+                            <i data-feather="message-circle" class="inline w-4 h-4 mr-1"></i>AI Assistant
+                        </a>
+                    </div>
+                    <div class="md:hidden">
+                        <button id="mobile-menu-button" class="p-2 rounded-lg bg-secondary-200">
+                            <i data-feather="menu" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    
+                    <div class="relative">
+                        <button class="flex items-center space-x-2 bg-secondary-200 px-3 py-2 rounded-lg">
+                            <i data-feather="user" class="h-5 w-5"></i>
+                            <span>Admin User</span>
+                            <i data-feather="chevron-down" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Selected Entity Banner (Hidden by default, shown when entity is selected from URL) -->
+        <div id="selected-entity-banner" class="hidden glass-effect rounded-xl p-6 mb-8 shadow-lg border-l-4 border-primary-500">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 rounded-full bg-primary-100">
+                        <i data-feather="user-check" class="h-8 w-8 text-primary-600"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-secondary-900" id="selected-entity-name">Entity Name</h2>
+                        <p class="text-secondary-600">
+                            Entity ID: <span class="font-mono font-semibold" id="selected-entity-code">STU001</span>
+                        </p>
+                    </div>
+                </div>
+                <button onclick="clearEntitySelection()" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                    <i data-feather="x" class="inline w-4 h-4 mr-2"></i>
+                    Show All Entities
+                </button>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-secondary-900 mb-2">Entity Resolution</h1>
+                    <p class="text-secondary-600">Advanced matching algorithms to unify entities across campus systems</p>
+                    <div class="mt-3 flex items-center space-x-2 text-sm">
+                        <span class="px-3 py-1 bg-primary-100 text-primary-700 rounded-full font-semibold">
+                            ⚡ Fast pagination - 50 entities per page
+                        </span>
+                        <span class="text-secondary-500">Use pagination controls to browse all entities</span>
+                    </div>
+                </div>
+                <div id="entity-count-badge" class="glass-effect px-6 py-3 rounded-lg text-center border-2 border-primary-200">
+                    <div class="text-4xl font-bold text-primary-600">-</div>
+                    <div class="text-xs text-secondary-600 mt-1 font-semibold">Total Entities</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="md:col-span-3">
+                    <input type="text" placeholder="Search entities by name, ID, email, device hash, or face ID..." 
+                           class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div>
+                    <select class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option>All Entity Types</option>
+                        <option>Students</option>
+                        <option>Staff</option>
+                        <option>Assets</option>
+                        <option>Devices</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-4 mt-4">
+                <label class="flex items-center">
+                    <input type="checkbox" class="rounded text-primary-500 focus:ring-primary-500">
+                    <span class="ml-2 text-sm text-secondary-700">Fuzzy Matching</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" class="rounded text-primary-500 focus:ring-primary-500" checked>
+                    <span class="ml-2 text-sm text-secondary-700">Probabilistic Scoring</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" class="rounded text-primary-500 focus:ring-primary-500">
+                    <span class="ml-2 text-sm text-secondary-700">Multi-Modal Fusion</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Entity Matching Results -->
+        <div class="glass-effect rounded-xl p-6 shadow-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold text-secondary-900">Matched Entities</h2>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-secondary-600">Confidence Threshold:</span>
+                    <input type="range" min="0" max="100" value="75" class="w-32">
+                    <span class="text-sm font-medium text-primary-500">75%</span>
+                </div>
+            </div>
+
+            <!-- Entity List Container - Scrollable for all 7000 entities -->
+            <div id="entity-list-container" class="space-y-4 max-h-screen overflow-y-auto" style="max-height: calc(100vh - 400px);">
+                <!-- Loading message - will be replaced by JavaScript -->
+                <div class="text-center p-8">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+                    <p class="text-secondary-600 font-semibold">⚡ Loading page 1 (50 entities)...</p>
+                    <p class="text-xs text-secondary-500 mt-2">Fast server-side pagination</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Use API helpers from api.js (already loaded above)
+        // No need to redefine - api, entitiesAPI, formatTimestamp, and showNotification are already available
+    </script>
+    <script>
+        // Theme Toggle (if exists)
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', function() {
+                document.documentElement.classList.toggle('dark');
+                feather.replace();
+            });
+        }
+
+        // Initialize Feather Icons
+        feather.replace();
+
+        // Confidence threshold slider
+        const confidenceSlider = document.querySelector('input[type="range"]');
+        const confidenceValue = document.querySelector('span.text-primary-500');
+        
+        confidenceSlider.addEventListener('input', function() {
+            confidenceValue.textContent = this.value + '%';
+            loadMatchedEntities(this.value);
+        });
+
+        // Search functionality
+        const searchInput = document.querySelector('input[type="text"]');
+        const entityTypeSelect = document.querySelector('select');
+
+        searchInput.addEventListener('input', debounce(searchEntities, 500));
+        entityTypeSelect.addEventListener('change', searchEntities);
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        async function searchEntities() {
+            const search = searchInput.value;
+            let type = entityTypeSelect.value;
+            
+            // Convert display names to backend values
+            if (type === 'All Entity Types') {
+                type = '';
+            } else if (type === 'Students') {
+                type = 'student';
+            } else if (type === 'Staff') {
+                type = 'staff';
+            } else if (type === 'Assets') {
+                type = 'asset';
+            } else if (type === 'Devices') {
+                type = 'device';
+            } else {
+                type = type.toLowerCase();
+            }
+            
+            try {
+                // Show loading
+                const container = document.querySelector('.space-y-4');
+                container.innerHTML = '<div class="text-center p-4"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto"></div></div>';
+                
+                const response = await entitiesAPI.getAll({ search, type, limit: 10000 });
+                const entities = response.entities || response;
+                
+                // Store all matching entities (no artificial limit)
+                allEntities = entities;
+                filteredEntities = allEntities.map(e => ({
+                    ...e,
+                    confidence: Math.floor(Math.random() * 20) + 80,
+                    sources: ['Student Database', 'Wi-Fi Logs', 'Card Access']
+                }));
+                
+                currentPage = 1;
+                displayEntitiesWithPagination();
+            } catch (error) {
+                console.error('Error searching entities:', error);
+                showNotification('Failed to search entities', 'error');
+            }
+        }
+
+        let currentPage = 1;
+        const pageSize = 50; // Show 50 entities per page for optimal performance
+        let totalEntities = 0; // Total count from server
+        let allEntities = []; // Cache for current page
+        let filteredEntities = [];
+
+        async function loadMatchedEntities(threshold = 75, page = 1) {
+            try {
+                // Show loading message
+                const container = document.getElementById('entity-list-container') || document.querySelector('.space-y-4');
+                container.innerHTML = '<div class="text-center p-8"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto"></div><p class="mt-4 text-secondary-600">Loading page ' + page + '...</p></div>';
+                
+                // Check if global filter is active
+                const globalFilter = window.getGlobalFilter ? window.getGlobalFilter() : null;
+                
+                if (globalFilter) {
+                    // Load only the filtered entity
+                    console.log('🔍 Global filter active, loading single entity:', globalFilter);
+                    const response = await fetch(`${API_BASE_URL}/entities/${globalFilter.id}`);
+                    const entity = await response.json();
+                    
+                    totalEntities = 1;
+                    allEntities = [entity];
+                    filteredEntities = [{
+                        ...entity,
+                        confidence: 95,
+                        sources: ['Student Database', 'Wi-Fi Logs', 'Card Access']
+                    }];
+                    
+                    console.log(`Loaded 1 entity (filtered by: ${globalFilter.name})`);
+                } else {
+                    // SERVER-SIDE PAGINATION: Only fetch current page
+                    const offset = (page - 1) * pageSize;
+                    console.log(`📄 Fetching page ${page} (offset: ${offset}, limit: ${pageSize})`);
+                    
+                    const response = await entitiesAPI.getAll({ 
+                        limit: pageSize,
+                        offset: offset
+                    });
+                    
+                    // Handle response format
+                    const entities = response.entities || [];
+                    totalEntities = response.total || 7000;
+                    
+                    // Store current page entities
+                    allEntities = entities;
+                    
+                    console.log(`✓ Loaded page ${page}: ${entities.length} entities (Total in DB: ${totalEntities})`);
+                    
+                    // Add mock confidence scores
+                    filteredEntities = allEntities.map(e => ({
+                        ...e,
+                        confidence: Math.floor(Math.random() * 20) + 80,
+                        sources: ['Student Database', 'Wi-Fi Logs', 'Card Access']
+                    }));
+                    
+                    // Filter by threshold
+                    filteredEntities = filteredEntities.filter(e => e.confidence >= threshold);
+                }
+                
+                currentPage = page;
+                displayEntitiesWithPagination();
+                
+                // Update entity count badge
+                const badge = document.getElementById('entity-count-badge');
+                if (badge) {
+                    badge.querySelector('.text-4xl').textContent = totalEntities.toLocaleString();
+                }
+                
+                const message = globalFilter 
+                    ? `Showing data for: ${globalFilter.name}` 
+                    : `Page ${page} loaded successfully!`;
+                showNotification(message, 'success');
+            } catch (error) {
+                console.error('Error loading matched entities:', error);
+                showNotification('Failed to load entities', 'error');
+                const container = document.getElementById('entity-list-container') || document.querySelector('.space-y-4');
+                if (container) {
+                    container.innerHTML = '<p class="text-center text-red-500 p-8">Error loading entities. Please try again.</p>';
+                }
+            }
+        }
+
+        function displayEntitiesWithPagination() {
+            console.log('🔄 displayEntitiesWithPagination called');
+            console.log('📊 filteredEntities.length:', filteredEntities.length);
+            
+            const container = document.getElementById('entity-list-container') || document.querySelector('.space-y-4');
+            console.log('📦 Container found:', !!container);
+            
+            if (!container) {
+                console.error('❌ Container not found!');
+                return;
+            }
+            
+            if (filteredEntities.length === 0) {
+                console.log('⚠️ No entities to display');
+                container.innerHTML = '<p class="text-center text-secondary-500 p-8">No entities found. Try adjusting your search or filters.</p>';
+                return;
+            }
+
+            // SERVER-SIDE PAGINATION - Display current page entities
+            const totalPages = Math.ceil(totalEntities / pageSize);
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + filteredEntities.length, totalEntities);
+            const pageEntities = filteredEntities; // Already filtered to current page
+            
+            console.log(`✓ Displaying page ${currentPage} of ${totalPages} (${pageEntities.length} entities)`);
+
+            // Build HTML - Pagination header
+            let html = `
+                <div class="flex justify-between items-center mb-4 p-4 bg-primary-50 border-2 border-primary-200 rounded-lg">
+                    <div class="text-sm font-semibold text-primary-800">
+                        Showing ${startIndex + 1}-${endIndex} of ${totalEntities.toLocaleString()} entities
+                        <span class="text-xs ml-2 font-normal">⚡ Fast server-side pagination</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="previousPage()" ${currentPage === 1 ? 'disabled' : ''} 
+                                class="px-3 py-1 bg-primary-500 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary-600 text-sm">
+                            ← Previous
+                        </button>
+                        <span class="px-3 py-1 text-sm font-semibold">Page ${currentPage} of ${totalPages}</span>
+                        <button onclick="nextPage()" ${currentPage === totalPages ? 'disabled' : ''} 
+                                class="px-3 py-1 bg-primary-500 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary-600 text-sm">
+                            Next →
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            html += pageEntities.map(entity => {
+                const confidence = entity.confidence || 85;
+                const confidenceColor = confidence >= 90 ? 'text-green-500' : confidence >= 80 ? 'text-primary-500' : 'text-yellow-500';
+                const confidenceBarColor = confidence >= 90 ? 'bg-green-500' : confidence >= 80 ? 'bg-primary-500' : 'bg-yellow-500';
+                
+                return `
+                <div class="p-4 bg-white rounded-lg border border-secondary-200 hover:shadow-lg transition-shadow">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-3">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(entity.name)}&size=48&background=0ea5e9&color=fff" 
+                                 class="w-12 h-12 rounded-full" alt="Profile">
+                            <div>
+                                <h3 class="font-semibold text-secondary-900">${entity.name}</h3>
+                                <p class="text-sm text-secondary-600">ID: ${entity.entity_id}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-lg font-bold ${confidenceColor}">${confidence}% Match</div>
+                            <div class="confidence-bar w-24 mt-1">
+                                <div class="confidence-fill ${confidenceBarColor}" style="width: ${confidence}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                        <div>
+                            <span class="font-medium text-secondary-700">Sources:</span>
+                            <div class="mt-1 space-y-1">
+                                ${(entity.sources || ['Student Database', 'Wi-Fi Logs']).map(source => `
+                                    <div class="flex items-center space-x-2">
+                                        <i data-feather="database" class="h-3 w-3 text-blue-500"></i>
+                                        <span class="text-xs">${source}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-medium text-secondary-700">Identifiers:</span>
+                            <div class="mt-1 space-y-1 text-xs">
+                                ${entity.email ? `<div>📧 ${entity.email}</div>` : ''}
+                                ${entity.card_id ? `<div>💳 ${entity.card_id}</div>` : ''}
+                                ${entity.device_hash ? `<div>📱 ${entity.device_hash.substring(0, 12)}...</div>` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-medium text-secondary-700">Type:</span>
+                            <div class="mt-1">
+                                <span class="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs uppercase">
+                                    ${entity.entity_type || entity.type}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+
+            // Render immediately (pagination makes it fast)
+            container.innerHTML = html;
+            feather.replace();
+            console.log(`✓ Rendered page ${currentPage} with ${pageEntities.length} entities`);
+            
+            // Scroll to top smoothly
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(totalEntities / pageSize);
+            if (currentPage < totalPages) {
+                loadMatchedEntities(75, currentPage + 1); // Load next page from server
+            }
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                loadMatchedEntities(75, currentPage - 1); // Load previous page from server
+            }
+        }
+
+        // Check for URL parameters (from alerts page)
+        async function checkURLParameters() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const entityId = urlParams.get('entity_id');
+            const entityCode = urlParams.get('entity_code');
+            
+            if (entityId) {
+                try {
+                    // Fetch the specific entity details
+                    const response = await fetch(`${API_BASE_URL}/entities/${entityId}`);
+                    if (!response.ok) throw new Error('Entity not found');
+                    
+                    const entity = await response.json();
+                    
+                    // Show the selected entity banner
+                    const banner = document.getElementById('selected-entity-banner');
+                    const nameEl = document.getElementById('selected-entity-name');
+                    const codeEl = document.getElementById('selected-entity-code');
+                    
+                    nameEl.textContent = entity.name;
+                    codeEl.textContent = entity.entity_id;
+                    banner.classList.remove('hidden');
+                    
+                    // Display only this entity in the results
+                    displaySingleEntity(entity);
+                    
+                    // Show notification
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                    notification.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <i data-feather="user-check" class="w-5 h-5"></i>
+                            <div>
+                                <p class="font-semibold">Entity Profile Loaded</p>
+                                <p class="text-sm opacity-90">${entity.name} (${entity.entity_id})</p>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(notification);
+                    feather.replace();
+                    setTimeout(() => notification.remove(), 3000);
+                    
+                    // Scroll to top
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    
+                } catch (error) {
+                    console.error('Error loading entity:', error);
+                    showNotification('Failed to load entity profile', 'error');
+                }
+            }
+        }
+        
+        // Display a single entity
+        function displaySingleEntity(entity) {
+            const container = document.querySelector('.space-y-4');
+            
+            const html = `
+                <div class="glass-effect rounded-xl p-6 shadow-lg border-l-4 border-primary-500">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="p-4 rounded-full bg-primary-100">
+                                <i data-feather="user" class="h-8 w-8 text-primary-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-bold text-secondary-900">${entity.name}</h3>
+                                <p class="text-secondary-600">
+                                    <span class="font-mono font-semibold">${entity.entity_id}</span>
+                                    <span class="mx-2">•</span>
+                                    <span class="px-3 py-1 bg-primary-500 text-white rounded-full text-sm">${entity.type}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        ${entity.email ? `
+                        <div class="bg-white rounded-lg p-4">
+                            <p class="text-sm text-secondary-500 mb-1">Email</p>
+                            <p class="text-lg font-semibold text-secondary-900">${entity.email}</p>
+                        </div>
+                        ` : ''}
+                        
+                        ${entity.card_id ? `
+                        <div class="bg-white rounded-lg p-4">
+                            <p class="text-sm text-secondary-500 mb-1">Card ID</p>
+                            <p class="text-lg font-mono font-semibold text-secondary-900">${entity.card_id}</p>
+                        </div>
+                        ` : ''}
+                        
+                        ${entity.device_hash ? `
+                        <div class="bg-white rounded-lg p-4">
+                            <p class="text-sm text-secondary-500 mb-1">Device Hash</p>
+                            <p class="text-sm font-mono text-secondary-900">${entity.device_hash}</p>
+                        </div>
+                        ` : ''}
+                        
+                        ${entity.face_id ? `
+                        <div class="bg-white rounded-lg p-4">
+                            <p class="text-sm text-secondary-500 mb-1">Face ID</p>
+                            <p class="text-lg font-mono font-semibold text-secondary-900">${entity.face_id}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="timeline.html?entity_id=${entity.id}&entity_code=${entity.entity_id}" class="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">
+                            <i data-feather="clock" class="inline w-4 h-4 mr-2"></i>
+                            View Timeline
+                        </a>
+                        <a href="predictive.html?entity_id=${entity.id}" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                            <i data-feather="trending-up" class="inline w-4 h-4 mr-2"></i>
+                            View Predictions
+                        </a>
+                        <a href="facial-recognition.html?entity_id=${entity.id}" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                            <i data-feather="user" class="inline w-4 h-4 mr-2"></i>
+                            View Face Data
+                        </a>
+                        <a href="alerts.html" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                            <i data-feather="arrow-left" class="inline w-4 h-4 mr-2"></i>
+                            Back to Alerts
+                        </a>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+            feather.replace();
+        }
+        
+        // Clear entity selection and show all entities
+        function clearEntitySelection() {
+            // Hide banner
+            document.getElementById('selected-entity-banner').classList.add('hidden');
+            
+            // Remove URL parameters
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+            // Reload all entities
+            loadMatchedEntities(75);
+            
+            // Show notification
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i data-feather="users" class="w-5 h-5"></i>
+                    <p class="font-semibold">Showing All Entities</p>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            feather.replace();
+            setTimeout(() => notification.remove(), 2000);
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            } text-white`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        // Load initial data - wait for authentication
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 Page loaded, waiting for authentication...');
+            
+            // Show immediate feedback
+            const badge = document.getElementById('entity-count-badge');
+            if (badge) {
+                badge.querySelector('.text-4xl').textContent = '...';
+                badge.querySelector('.text-xs').textContent = 'Loading...';
+            }
+            
+            // Wait for auth to complete before loading data
+            document.addEventListener('authReady', () => {
+                console.log('✓ Authentication ready, loading entities...');
+                loadMatchedEntities(75, 1);
+                checkURLParameters();
+            });
+        });
+    </script>
+
+    <script>
+        // Initialize Vanta.js background
+        let vantaEffect = null;
+        
+        function initVanta() {
+            if (vantaEffect) vantaEffect.destroy();
+            
+            vantaEffect = VANTA.NET({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                color: 0x0ea5e9,
+                backgroundColor: 0xf8fafc,
+                points: 10.00,
+                maxDistance: 20.00,
+                spacing: 15.00
+            });
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVanta);
+        } else {
+            initVanta();
+        }
+
+        // Reinitialize on theme change
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            const originalClick = themeToggle.onclick;
+            
+        }
+    </script>
+
+</body>
+</html>

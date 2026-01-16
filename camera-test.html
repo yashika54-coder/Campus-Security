@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0052a3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #status {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+        video {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+            background: #000;
+        }
+        video.active {
+            display: block;
+        }
+        .error {
+            background: #ffebee;
+            border-left-color: #f44336;
+            color: #c62828;
+        }
+        .success {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+            color: #2e7d32;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 Camera Test Page</h1>
+        
+        <p><strong>This is a simple test to check if your camera works in the browser.</strong></p>
+        
+        <div id="status">
+            <strong>Status:</strong> Ready to test
+        </div>
+        
+        <div>
+            <button onclick="testCameraAPI()" id="testBtn">1. Test Camera API</button>
+            <button onclick="requestCamera()" id="requestBtn">2. Request Camera Access</button>
+            <button onclick="stopCamera()" id="stopBtn" disabled>3. Stop Camera</button>
+        </div>
+        
+        <video id="video" autoplay playsinline></video>
+        
+        <div class="log" id="log">
+            <strong>Console Log:</strong>
+            <div id="logEntries"></div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        const video = document.getElementById('video');
+        const statusDiv = document.getElementById('status');
+        const logEntries = document.getElementById('logEntries');
+        
+        function log(message, isError = false) {
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.style.color = isError ? '#f44336' : '#333';
+            entry.textContent = `[${time}] ${message}`;
+            logEntries.appendChild(entry);
+            logEntries.scrollTop = logEntries.scrollHeight;
+            console.log(message);
+        }
+        
+        function updateStatus(message, type = 'info') {
+            statusDiv.innerHTML = `<strong>Status:</strong> ${message}`;
+            statusDiv.className = '';
+            if (type === 'error') {
+                statusDiv.classList.add('error');
+            } else if (type === 'success') {
+                statusDiv.classList.add('success');
+            }
+        }
+        
+        function testCameraAPI() {
+            log('Testing camera API support...');
+            
+            if (!navigator.mediaDevices) {
+                updateStatus('Camera API not supported!', 'error');
+                log('ERROR: navigator.mediaDevices is undefined', true);
+                log('This browser does not support camera access', true);
+                return;
+            }
+            
+            if (!navigator.mediaDevices.getUserMedia) {
+                updateStatus('getUserMedia not supported!', 'error');
+                log('ERROR: getUserMedia is not available', true);
+                return;
+            }
+            
+            updateStatus('Camera API is supported!', 'success');
+            log('SUCCESS: navigator.mediaDevices.getUserMedia is available');
+            log('You can proceed to request camera access');
+        }
+        
+        async function requestCamera() {
+            log('Requesting camera access...');
+            updateStatus('Requesting camera permission...');
+            
+            try {
+                // Check API first
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API not supported in this browser');
+                }
+                
+                log('Calling getUserMedia with video constraints...');
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                
+                log('SUCCESS: Camera access granted!');
+                log(`Stream ID: ${stream.id}`);
+                log(`Video tracks: ${stream.getVideoTracks().length}`);
+                
+                video.srcObject = stream;
+                video.classList.add('active');
+                
+                updateStatus('Camera is active!', 'success');
+                document.getElementById('requestBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                
+                log('Video element updated, camera should be visible now');
+                
+            } catch (error) {
+                log(`ERROR: ${error.name} - ${error.message}`, true);
+                
+                let userMessage = '';
+                
+                if (error.name === 'NotAllowedError') {
+                    userMessage = 'Camera permission denied. Please allow camera access in your browser settings.';
+                    log('User denied camera permission or browser blocked access', true);
+                } else if (error.name === 'NotFoundError') {
+                    userMessage = 'No camera found. Please connect a webcam and try again.';
+                    log('No camera device found on this system', true);
+                } else if (error.name === 'NotReadableError') {
+                    userMessage = 'Camera is already in use by another application.';
+                    log('Camera is in use by another application', true);
+                } else if (error.name === 'OverconstrainedError') {
+                    userMessage = 'Camera does not support requested settings.';
+                    log('Camera constraints could not be satisfied', true);
+                } else if (error.name === 'SecurityError') {
+                    userMessage = 'Camera access blocked by security policy (HTTPS may be required).';
+                    log('Security policy prevented camera access', true);
+                } else {
+                    userMessage = `Camera error: ${error.message}`;
+                }
+                
+                updateStatus(userMessage, 'error');
+                log('To fix: Check browser permissions, ensure camera is not in use, try HTTPS');
+            }
+        }
+        
+        function stopCamera() {
+            log('Stopping camera...');
+            
+            if (stream) {
+                stream.getTracks().forEach(track => {
+                    track.stop();
+                    log(`Stopped track: ${track.kind}`);
+                });
+                stream = null;
+            }
+            
+            video.srcObject = null;
+            video.classList.remove('active');
+            
+            updateStatus('Camera stopped');
+            document.getElementById('requestBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            log('Camera released successfully');
+        }
+        
+        // Initialize
+        log('Camera test page loaded');
+        log(`Browser: ${navigator.userAgent}`);
+        log(`Location: ${window.location.href}`);
+        log('Click "Test Camera API" to begin');
+    </script>
+</body>
+</html>

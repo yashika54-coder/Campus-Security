@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Security - Facial Recognition</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script>
+        // Suppress Tailwind CDN warning in console
+        const originalWarn = console.warn;
+        console.warn = function(...args) {
+            if (args[0] && args[0].includes && args[0].includes('cdn.tailwindcss.com')) {
+                return; // Suppress Tailwind CDN warning
+            }
+            originalWarn.apply(console, args);
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/api.js"></script>
+    <!-- THREE.js for Vanta.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <!-- Debug Script -->
+    <script>
+        window.addEventListener('load', function() {
+            console.log('Page loaded - checking functions...');
+            console.log('openCameraModal exists:', typeof openCameraModal !== 'undefined');
+            console.log('openUploadModal exists:', typeof openUploadModal !== 'undefined');
+        });
+    </script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .face-card {
+            transition: all 0.3s ease;
+        }
+
+        .face-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+</head>
+
+<body class="h-full bg-gradient-to-br from-primary-50 to-secondary-100">
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-effect rounded-xl m-4 shadow-xl relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-blue-600"></i>
+                        <span class="ml-2 text-xl font-bold text-black">Campus Security</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-4">
+                        <a href="index.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Dashboard</a>
+                        <a href="entity-resolution.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Entity
+                            Resolution</a>
+                        <a href="timeline.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Timeline</a>
+                        <a href="alerts.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Alerts</a>
+                        <a href="predictive.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Predictive</a>
+                        <a href="facial-recognition.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium bg-blue-600 text-white">Facial
+                            Recognition</a>
+                        <a href="ai-chat.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">
+                            <i data-feather="message-circle" class="inline w-4 h-4 mr-1"></i>AI Assistant
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Selected Entity Banner -->
+        <div id="selected-entity-banner" class="hidden bg-white rounded-xl p-6 mb-8 shadow-sm border-l-4 border-primary-500">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 rounded-full bg-primary-100">
+                        <i data-feather="user" class="h-8 w-8 text-primary-600"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-secondary-900" id="selected-entity-name">Entity Name</h2>
+                        <p class="text-secondary-600">
+                            Face data for: <span class="font-mono font-semibold" id="selected-entity-code">STU001</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a href="timeline.html?entity_id=" id="view-timeline-btn" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                        <i data-feather="clock" class="inline w-4 h-4 mr-2"></i>
+                        Timeline
+                    </a>
+                    <a href="predictive.html?entity_id=" id="view-predictions-btn" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                        <i data-feather="trending-up" class="inline w-4 h-4 mr-2"></i>
+                        Predictions
+                    </a>
+                    <button onclick="clearEntityFilter()" class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                        <i data-feather="x" class="inline w-4 h-4 mr-2"></i>
+                        Show All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-secondary-900 mb-2">Facial Recognition</h1>
+            <p class="text-secondary-600">AI-powered face detection and entity matching</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+                <p class="text-sm text-secondary-600 mb-2">Total Faces</p>
+                <div class="flex items-center justify-between">
+                    <p id="stat-total" class="text-3xl font-bold text-secondary-900">6,973</p>
+                    <i data-feather="users" class="w-10 h-10 text-blue-500"></i>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+                <p class="text-sm text-secondary-600 mb-2">Matched Today</p>
+                <div class="flex items-center justify-between">
+                    <p id="stat-matched" class="text-3xl font-bold text-secondary-900">5,000</p>
+                    <i data-feather="check-circle" class="w-10 h-10 text-green-500"></i>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+                <p class="text-sm text-secondary-600 mb-2">Confidence</p>
+                <div class="flex items-center justify-between">
+                    <p id="stat-confidence" class="text-3xl font-bold text-yellow-600">95%</p>
+                    <i data-feather="trending-up" class="w-10 h-10 text-yellow-500"></i>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+                <p class="text-sm text-secondary-600 mb-2">System Status</p>
+                <div class="flex items-center justify-between">
+                    <p class="text-2xl font-bold text-green-500">Active</p>
+                    <i data-feather="activity" class="w-10 h-10 text-green-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-Time Face Recognition - FIXED AT TOP -->
+        <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-4 mb-8 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-white/20 p-2 rounded-lg">
+                        <i data-feather="camera" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Face Recognition</h3>
+                    </div>
+                </div>
+                <a href="Upload-Face.html" 
+                   class="bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-all flex items-center space-x-2 shadow-lg">
+                    <i data-feather="upload" class="w-4 h-4"></i>
+                    <span>Add Your Face</span>
+                </a>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="openCameraModal()"
+                    class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-all text-center group">
+                    <div class="flex flex-col items-center space-y-2">
+                        <div class="bg-blue-50/30 p-3 rounded-lg group-hover:scale-110 transition-transform">
+                            <i data-feather="camera" class="w-6 h-6 text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-secondary-900 text-sm">Capture</h4>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="openUploadModal()"
+                    class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-all text-center group">
+                    <div class="flex flex-col items-center space-y-2">
+                        <div class="bg-purple-50/30 p-3 rounded-lg group-hover:scale-110 transition-transform">
+                            <i data-feather="upload" class="w-6 h-6 text-purple-600"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-secondary-900 text-sm">Upload</h4>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div
+            class="bg-white rounded-xl p-6 mb-8 shadow-sm border border-secondary-200">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <input type="text" id="name-search" placeholder="Search by name or entity ID..."
+                    class="w-full px-4 py-3 rounded-lg bg-secondary-50 border border-secondary-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <select id="type-filter"
+                    class="w-full px-4 py-3 rounded-lg bg-secondary-50 border border-secondary-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option value="">All Types</option>
+                    <option value="student">Students</option>
+                    <option value="staff">Staff</option>
+                </select>
+            </div>
+            <div>
+                <input type="text" id="face-id-search" placeholder="Search by Face ID (e.g., F100000.jpg)"
+                    class="w-full px-4 py-3 rounded-lg bg-secondary-50 border border-secondary-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results-container" class="hidden mb-8">
+            <div
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+                <h3 class="text-lg font-semibold text-secondary-900 mb-4">Search Results</h3>
+                <div id="results-content"></div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <button onclick="showAllStudents()"
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200 hover:shadow-md transition-all text-left group">
+                <div class="flex items-center space-x-4">
+                    <div
+                        class="bg-blue-50/30 p-3 rounded-lg group-hover:bg-blue-100/50 transition-colors">
+                        <i data-feather="users" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-secondary-900">Browse student faces</h4>
+                    </div>
+                </div>
+            </button>
+
+            <button onclick="showAllStaff()"
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200 hover:shadow-md transition-all text-left group">
+                <div class="flex items-center space-x-4">
+                    <div
+                        class="bg-green-50/30 p-3 rounded-lg group-hover:bg-green-100/50 transition-colors">
+                        <i data-feather="briefcase" class="w-6 h-6 text-green-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-secondary-900">Browse staff faces</h4>
+                    </div>
+                </div>
+            </button>
+
+            <button onclick="showRandomFaces()"
+                class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200 hover:shadow-md transition-all text-left group">
+                <div class="flex items-center space-x-4">
+                    <div
+                        class="bg-purple-50/30 p-3 rounded-lg group-hover:bg-purple-100/50 transition-colors">
+                        <i data-feather="shuffle" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-secondary-900">View random faces</h4>
+                    </div>
+                </div>
+            </button>
+        </div>
+
+        <!-- Recent Recognitions -->
+        <div
+            class="bg-white rounded-xl p-6 shadow-sm border border-secondary-200">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-secondary-900">Recent Face Recognitions</h3>
+                <button onclick="loadRecentRecognitions()"
+                    class="text-sm text-primary-500 hover:text-primary-600 flex items-center space-x-1">
+                    <i data-feather="refresh-cw" class="w-4 h-4"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+            <div id="recent-recognitions" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <!-- Will be populated dynamically -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Camera Modal -->
+    <div id="cameraModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-6 border-b border-secondary-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-secondary-900">Capture Face</h3>
+                    <button onclick="closeCameraModal()" class="p-2 hover:bg-secondary-100 rounded-lg transition">
+                        <i data-feather="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6">
+                <div class="relative bg-secondary-900 rounded-xl overflow-hidden mb-4" style="aspect-ratio: 4/3; max-height: 300px;">
+                    <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                    <canvas id="cameraCanvas" class="hidden"></canvas>
+                    <div id="cameraOverlay" class="absolute inset-0 flex items-center justify-center">
+                        <div class="text-center text-white">
+                            <i data-feather="camera" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
+                            <p class="text-lg">Initializing camera...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="capturedImagePreview" class="hidden mb-4">
+                    <img id="capturedImage" class="w-full rounded-xl" style="max-height: 300px; object-fit: contain;" />
+                </div>
+                
+                <div class="flex flex-wrap gap-3">
+                    <button id="captureBtn" onclick="capturePhoto()" 
+                        class="flex-1 min-w-[200px] bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-all flex items-center justify-center space-x-2">
+                        <i data-feather="camera" class="w-5 h-5"></i>
+                        <span>Capture Photo</span>
+                    </button>
+                    <button id="retakeBtn" onclick="retakePhoto()" 
+                        class="hidden flex-1 min-w-[200px] bg-gray-600 hover:bg-gray-700 text-white font-semibold py-3 px-6 rounded-lg transition-all items-center justify-center space-x-2">
+                        <i data-feather="rotate-ccw" class="w-5 h-5"></i>
+                        <span>Retake</span>
+                    </button>
+                    <button id="recognizeFromCameraBtn" onclick="recognizeFaceFromCamera()" 
+                        class="hidden flex-1 min-w-[200px] bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-all items-center justify-center space-x-2">
+                        <i data-feather="search" class="w-5 h-5"></i>
+                        <span>Identify Person</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="uploadModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl">
+            <div class="p-6 border-b border-secondary-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-secondary-900">Upload Image</h3>
+                    <button onclick="closeUploadModal()" class="p-2 hover:bg-secondary-100 rounded-lg transition">
+                        <i data-feather="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6">
+                <div id="uploadDropzone" class="border-2 border-dashed border-secondary-300 rounded-xl p-12 text-center hover:border-blue-500 transition cursor-pointer">
+                    <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    <i data-feather="upload-cloud" class="w-16 h-16 mx-auto mb-4 text-secondary-400"></i>
+                    <p class="text-lg font-semibold text-secondary-900 mb-2">Drop image here or click to browse</p>
+                    <p class="text-sm text-secondary-600">Supports JPG, PNG (Max 10MB)</p>
+                </div>
+                
+                <div id="uploadedImagePreview" class="hidden mt-4">
+                    <img id="uploadedImage" class="w-full rounded-xl mb-4" />
+                    <button onclick="recognizeFaceFromUpload()" 
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition flex items-center justify-center space-x-2">
+                        <i data-feather="search" class="w-5 h-5"></i>
+                        <span>Identify Person</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recognition Results Modal -->
+    <div id="recognitionModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-secondary-200 sticky top-0 bg-white">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-secondary-900">Recognition Results</h3>
+                    <button onclick="closeRecognitionModal()" class="p-2 hover:bg-secondary-100 rounded-lg transition">
+                        <i data-feather="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6">
+                <div id="recognitionResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle
+        
+
+        // API Configuration - Dynamic URL that works in all environments
+        const API_BASE_URL = window.location.origin + '/api';
+        
+        // Helper function for authenticated fetch
+        async function authFetch(url, options = {}) {
+            const token = sessionStorage.getItem('access_token') || localStorage.getItem('access_token');
+            const headers = options.headers || {};
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            return fetch(url, {
+                ...options,
+                credentials: 'include',
+                headers: headers
+            });
+        }
+        
+        let selectedEntityId = null;
+        let selectedEntityData = null;
+        
+        // Check for entity filter from URL
+        async function checkEntityFilter() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const entityId = urlParams.get('entity_id');
+            
+            if (entityId) {
+                selectedEntityId = parseInt(entityId);
+                await loadEntityData(selectedEntityId);
+            }
+        }
+        
+        async function loadEntityData(entityId) {
+            try {
+                const response = await authFetch(`${API_BASE_URL}/entities/${entityId}`);
+                if (!response.ok) throw new Error('Entity not found');
+                
+                selectedEntityData = await response.json();
+                
+                // Show banner
+                const banner = document.getElementById('selected-entity-banner');
+                const nameEl = document.getElementById('selected-entity-name');
+                const codeEl = document.getElementById('selected-entity-code');
+                const timelineBtn = document.getElementById('view-timeline-btn');
+                const predictionsBtn = document.getElementById('view-predictions-btn');
+                
+                nameEl.textContent = selectedEntityData.name;
+                codeEl.textContent = selectedEntityData.entity_id;
+                timelineBtn.href = `timeline.html?entity_id=${entityId}&entity_code=${selectedEntityData.entity_id}`;
+                predictionsBtn.href = `predictive.html?entity_id=${entityId}`;
+                banner.classList.remove('hidden');
+                
+                // Search for this entity's face
+                if (selectedEntityData.entity_id) {
+                    document.getElementById('name-search').value = selectedEntityData.name;
+                    // Trigger search
+                    const event = new Event('input', { bubbles: true });
+                    document.getElementById('name-search').dispatchEvent(event);
+                }
+                
+                // Show notification
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                notification.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i data-feather="check-circle" class="w-5 h-5"></i>
+                        <div>
+                            <p class="font-semibold">Face Data Loaded</p>
+                            <p class="text-sm opacity-90">${selectedEntityData.name} (${selectedEntityData.entity_id})</p>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+                feather.replace();
+                setTimeout(() => notification.remove(), 3000);
+                
+            } catch (error) {
+                console.error('Error loading entity:', error);
+            }
+        }
+        
+        function clearEntityFilter() {
+            selectedEntityId = null;
+            selectedEntityData = null;
+            
+            // Hide banner
+            document.getElementById('selected-entity-banner').classList.add('hidden');
+            
+            // Clear search
+            document.getElementById('name-search').value = '';
+            
+            // Remove URL parameter
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+            // Reload recent recognitions
+            loadRecentRecognitions();
+            
+            // Show notification
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i data-feather="users" class="w-5 h-5"></i>
+                    <p class="font-semibold">Showing All Faces</p>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            feather.replace();
+            setTimeout(() => notification.remove(), 2000);
+        }
+        
+        // Initialize entity filter on page load
+        checkEntityFilter();
+
+        async function searchByFaceId() {
+            const faceId = document.getElementById('face-id-search').value.trim();
+            if (!faceId) {
+                alert('Please enter a Face ID');
+                return;
+            }
+
+            try {
+                // Search in face embeddings database
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/face/${faceId}`);
+
+                if (response.status === 404) {
+                    showResults([]);
+                    return;
+                }
+
+                const faceData = await response.json();
+
+                // Convert to entity format for display
+                const entities = [{
+                    id: faceData.entity_id,
+                    name: faceData.name || 'Unknown',
+                    entity_id: faceData.entity_code || 'N/A',
+                    face_id: faceData.face_id,
+                    entity_type: faceData.entity_type || 'unknown'
+                }];
+
+                showResults(entities);
+            } catch (error) {
+                console.error('Error searching:', error);
+                alert('Error searching for face');
+            }
+        }
+
+        async function showRandomFaces() {
+            try {
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/random?limit=7000`);
+                const data = await response.json();
+
+                // Convert faces to entity format
+                const entities = data.faces.map(face => ({
+                    id: face.entity_id,
+                    name: face.name,
+                    entity_id: face.entity_code,
+                    face_id: face.face_id,
+                    entity_type: face.entity_type,
+                    confidence: face.confidence
+                }));
+
+                showResults(entities);
+            } catch (error) {
+                console.error('Error loading faces:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/stats`);
+                const stats = await response.json();
+
+                document.getElementById('stat-total').textContent = stats.total_faces.toLocaleString();
+                document.getElementById('stat-matched').textContent = stats.matched_entities.toLocaleString();
+                document.getElementById('stat-confidence').textContent = stats.average_confidence.toFixed(0) + '%';
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function showResults(entities) {
+            const container = document.getElementById('results-container');
+            const content = document.getElementById('results-content');
+
+            if (entities.length === 0) {
+                content.innerHTML = '<p class="text-center text-secondary-500 p-8">No faces found</p>';
+                container.classList.remove('hidden');
+                return;
+            }
+
+            content.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    ${entities.map(entity => `
+                        <div class="face-card bg-secondary-50 rounded-lg p-4 border border-secondary-200 hover:border-primary-500 transition-all cursor-pointer" onclick="viewEntityDetails(${entity.id}, '${entity.entity_id}')">
+                            <div class="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg mb-3 flex items-center justify-center">
+                                <i data-feather="user" class="w-12 h-12 text-blue-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-secondary-900 mb-1 text-sm truncate">${entity.name}</h4>
+                            <p class="text-xs text-secondary-600 mb-1">${entity.entity_id}</p>
+                            <p class="text-xs text-secondary-500 truncate">Face: ${entity.face_id || 'N/A'}</p>
+                            <div class="mt-2 pt-2 border-t border-secondary-200">
+                                <span class="inline-block px-2 py-1 text-xs rounded-full ${entity.entity_type === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}">${entity.entity_type}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            container.classList.remove('hidden');
+            feather.replace();
+        }
+
+        function viewEntityDetails(entityId, entityCode) {
+            // Use entity_id (database ID) and entity_code (e.g., STU001)
+            window.location.href = `entity-resolution.html?entity_id=${entityId}&entity_code=${entityCode}`;
+        }
+
+        // Load recent recognitions on page load
+        async function loadRecentRecognitions() {
+            try {
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/recent-matches?limit=7000`);
+                const data = await response.json();
+                const matches = data.matches || [];
+
+                const container = document.getElementById('recent-recognitions');
+
+                if (matches.length === 0) {
+                    // Fallback to random faces
+                    const randomResponse = await authFetch(`${API_BASE_URL}/facial-recognition/random?limit=7000`);
+                    const randomData = await randomResponse.json();
+                    const faces = randomData.faces || [];
+
+                    container.innerHTML = faces.map(face => `
+                        <div class="face-card bg-secondary-50 rounded-lg p-3 border border-secondary-200 hover:border-primary-500 transition-all cursor-pointer" onclick="viewEntityDetails(${face.entity_id}, '${face.entity_code}')">
+                            <div class="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg mb-2 flex items-center justify-center">
+                                <i data-feather="user" class="w-10 h-10 text-blue-600"></i>
+                            </div>
+                            <h5 class="font-medium text-secondary-900 text-xs mb-1 truncate">${face.name}</h5>
+                            <p class="text-xs text-secondary-500 truncate">${face.entity_code}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = matches.map(match => `
+                        <div class="face-card bg-secondary-50 rounded-lg p-3 border border-secondary-200 hover:border-primary-500 transition-all cursor-pointer" onclick="viewEntityDetails(${match.entity_id}, '${match.entity_id}')">
+                            <div class="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg mb-2 flex items-center justify-center">
+                                <i data-feather="user" class="w-10 h-10 text-blue-600"></i>
+                            </div>
+                            <h5 class="font-medium text-secondary-900 text-xs mb-1 truncate">${match.name}</h5>
+                            <p class="text-xs text-secondary-500 truncate">${match.entity_id}</p>
+                        </div>
+                    `).join('');
+                }
+
+                feather.replace();
+            } catch (error) {
+                console.error('Error loading recent recognitions:', error);
+            }
+        }
+
+        // Search by name
+        let searchTimeout;
+        const nameSearch = document.getElementById('name-search');
+        if (nameSearch) {
+            nameSearch.addEventListener('input', function (e) {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim();
+
+            if (query.length < 2) return;
+
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const response = await authFetch(`${API_BASE_URL}/facial-recognition/search-by-name?q=${encodeURIComponent(query)}&limit=7000`);
+                    const data = await response.json();
+
+                    if (data.faces && data.faces.length > 0) {
+                        const entities = data.faces.map(face => ({
+                            id: face.entity_id,
+                            name: face.name,
+                            entity_id: face.entity_code,
+                            face_id: face.face_id,
+                            entity_type: face.entity_type
+                        }));
+                        showResults(entities);
+                    } else {
+                        showResults([]);
+                    }
+                } catch (error) {
+                    console.error('Error searching:', error);
+                }
+            }, 500);
+            });
+        }
+
+        // Filter by type
+        const typeFilter = document.getElementById('type-filter');
+        if (typeFilter) {
+            typeFilter.addEventListener('change', async function (e) {
+            const type = e.target.value;
+
+            if (!type) {
+                showRandomFaces();
+                return;
+            }
+
+            try {
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/by-type/${type}?limit=7000`);
+                const data = await response.json();
+
+                if (data.faces && data.faces.length > 0) {
+                    const entities = data.faces.map(face => ({
+                        id: face.entity_id,
+                        name: face.name,
+                        entity_id: face.entity_code,
+                        face_id: face.face_id,
+                        entity_type: face.entity_type
+                    }));
+                    showResults(entities);
+                } else {
+                    showResults([]);
+                }
+            } catch (error) {
+                console.error('Error filtering:', error);
+            }
+            });
+        }
+
+        // Quick action functions
+        function showAllStudents() {
+            document.getElementById('type-filter').value = 'student';
+            document.getElementById('type-filter').dispatchEvent(new Event('change'));
+        }
+
+        function showAllStaff() {
+            document.getElementById('type-filter').value = 'staff';
+            document.getElementById('type-filter').dispatchEvent(new Event('change'));
+        }
+
+        // Camera and Upload Functions
+        let cameraStream = null;
+        let capturedImageData = null;
+
+        function openCameraModal() {
+            console.log('🎥 Opening camera modal...');
+            try {
+                const modal = document.getElementById('cameraModal');
+                if (!modal) {
+                    console.error('❌ Camera modal element not found!');
+                    alert('Error: Camera modal not found. Please refresh the page.');
+                    return;
+                }
+                modal.classList.remove('hidden');
+                console.log('✅ Modal opened, starting camera...');
+                startCamera();
+                feather.replace();
+            } catch (error) {
+                console.error('❌ Error opening camera modal:', error);
+                alert('Error opening camera: ' + error.message);
+            }
+        }
+
+        function closeCameraModal() {
+            document.getElementById('cameraModal').classList.add('hidden');
+            stopCamera();
+            resetCameraUI();
+        }
+
+        async function startCamera() {
+            try {
+                console.log('📹 Requesting camera access...');
+                const video = document.getElementById('cameraVideo');
+                const overlay = document.getElementById('cameraOverlay');
+                
+                if (!video) {
+                    throw new Error('Video element not found');
+                }
+                
+                // Check if getUserMedia is available
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API not supported in this browser');
+                }
+                
+                console.log('📷 Accessing camera...');
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user', width: 1280, height: 720 } 
+                });
+                
+                console.log('✅ Camera access granted');
+                video.srcObject = cameraStream;
+                overlay.classList.add('hidden');
+                console.log('✅ Camera started successfully');
+            } catch (error) {
+                console.error('❌ Camera error:', error);
+                let errorMessage = 'Unable to access camera.\n\n';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Permission denied. Please allow camera access in your browser settings.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found. Please connect a camera and try again.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage += 'Camera is already in use by another application.';
+                } else {
+                    errorMessage += error.message;
+                }
+                
+                alert(errorMessage);
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+        }
+
+        function capturePhoto() {
+            console.log('📸 Capturing photo...');
+            
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('cameraCanvas');
+            const capturedImage = document.getElementById('capturedImage');
+            const preview = document.getElementById('capturedImagePreview');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            capturedImageData = canvas.toDataURL('image/jpeg', 0.9);
+            capturedImage.src = capturedImageData;
+            
+            console.log('✅ Photo captured, updating UI...');
+            
+            // Hide video, show preview
+            video.classList.add('hidden');
+            preview.classList.remove('hidden');
+            
+            // Update buttons
+            const captureBtn = document.getElementById('captureBtn');
+            const retakeBtn = document.getElementById('retakeBtn');
+            const recognizeBtn = document.getElementById('recognizeFromCameraBtn');
+            
+            console.log('Buttons found:', {
+                captureBtn: !!captureBtn,
+                retakeBtn: !!retakeBtn,
+                recognizeBtn: !!recognizeBtn
+            });
+            
+            if (captureBtn) captureBtn.classList.add('hidden');
+            if (retakeBtn) {
+                retakeBtn.classList.remove('hidden');
+                retakeBtn.style.display = 'flex';
+            }
+            if (recognizeBtn) {
+                recognizeBtn.classList.remove('hidden');
+                recognizeBtn.style.display = 'flex';
+            }
+            
+            console.log('✅ Buttons updated - Retake and Identify should be visible');
+            
+            feather.replace();
+        }
+
+        function retakePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const preview = document.getElementById('capturedImagePreview');
+            
+            video.classList.remove('hidden');
+            preview.classList.add('hidden');
+            
+            document.getElementById('captureBtn').classList.remove('hidden');
+            document.getElementById('retakeBtn').classList.add('hidden');
+            document.getElementById('recognizeFromCameraBtn').classList.add('hidden');
+            
+            capturedImageData = null;
+            feather.replace();
+        }
+
+        function resetCameraUI() {
+            retakePhoto();
+            document.getElementById('cameraOverlay').classList.remove('hidden');
+        }
+
+        async function recognizeFaceFromCamera() {
+            if (!capturedImageData) {
+                alert('Please capture a photo first');
+                return;
+            }
+            
+            await recognizeFace(capturedImageData);
+            closeCameraModal();
+        }
+
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.remove('hidden');
+            feather.replace();
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.add('hidden');
+            document.getElementById('uploadedImagePreview').classList.add('hidden');
+            document.getElementById('imageUpload').value = '';
+        }
+
+        // Drag and drop support
+        const dropzone = document.getElementById('uploadDropzone');
+        if (dropzone) {
+            dropzone.addEventListener('click', () => {
+                document.getElementById('imageUpload').click();
+            });
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-blue-500');
+            });
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-blue-500');
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-blue-500');
+                
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    displayUploadedImage(file);
+                }
+            });
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                displayUploadedImage(file);
+            }
+        }
+
+        function displayUploadedImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('uploadedImage').src = e.target.result;
+                document.getElementById('uploadedImagePreview').classList.remove('hidden');
+                capturedImageData = e.target.result;
+                feather.replace();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function recognizeFaceFromUpload() {
+            if (!capturedImageData) {
+                alert('Please upload an image first');
+                return;
+            }
+            
+            await recognizeFace(capturedImageData);
+            closeUploadModal();
+        }
+
+        async function recognizeFace(imageData) {
+            console.log('🔍 Starting face recognition...');
+            
+            // Show loading
+            const loadingNotification = document.createElement('div');
+            loadingNotification.id = 'loadingNotification';
+            loadingNotification.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            loadingNotification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    <p class="font-semibold">Analyzing face...</p>
+                </div>
+            `;
+            document.body.appendChild(loadingNotification);
+
+            try {
+                console.log('📡 Sending request to:', `${API_BASE_URL}/facial-recognition/recognize-image`);
+                
+                const response = await authFetch(`${API_BASE_URL}/facial-recognition/recognize-image`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: imageData })
+                });
+
+                console.log('📥 Response status:', response.status);
+                
+                const data = await response.json();
+                console.log('📊 Response data:', data);
+                
+                loadingNotification.remove();
+                
+                if (data.success && data.matches && data.matches.length > 0) {
+                    console.log(`✅ Found ${data.matches.length} matches!`);
+                    displayRecognitionResults(data.matches, imageData);
+                } else if (data.error) {
+                    console.error('❌ API error:', data.error);
+                    alert(`Error: ${data.error}`);
+                } else {
+                    console.log('⚠️ No matches found');
+                    showNoMatchNotification();
+                }
+            } catch (error) {
+                console.error('❌ Recognition error:', error);
+                loadingNotification.remove();
+                alert(`Error recognizing face: ${error.message}\n\nCheck console for details.`);
+            }
+        }
+
+        function displayRecognitionResults(matches, originalImage) {
+            console.log('🎯 Displaying results for', matches.length, 'matches');
+            console.log('Top match:', matches[0]);
+            
+            const modal = document.getElementById('recognitionModal');
+            const resultsDiv = document.getElementById('recognitionResults');
+            
+            if (!modal || !resultsDiv) {
+                console.error('❌ Modal elements not found!');
+                alert('Error: Could not find results modal');
+                return;
+            }
+            
+            const topMatch = matches[0];
+            
+            resultsDiv.innerHTML = `
+                <div class="mb-6">
+                    <img src="${originalImage}" class="w-full max-w-md mx-auto rounded-xl shadow-lg" />
+                </div>
+                
+                ${matches.length > 0 ? `
+                    <div class="bg-green-50/20 border-2 border-green-500 rounded-xl p-6 mb-6">
+                        <div class="flex items-center space-x-3 mb-4">
+                            <i data-feather="check-circle" class="w-8 h-8 text-green-600"></i>
+                            <h4 class="text-2xl font-bold text-green-700">Match Found!</h4>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-secondary-600 mb-1">Name</p>
+                                <p class="text-xl font-bold text-secondary-900">${topMatch.name}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-secondary-600 mb-1">Entity ID</p>
+                                <p class="text-xl font-bold text-secondary-900">${topMatch.entity_code}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-secondary-600 mb-1">Type</p>
+                                <span class="inline-block px-3 py-1 rounded-full text-sm font-semibold ${topMatch.entity_type === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}">${topMatch.entity_type}</span>
+                            </div>
+                            <div>
+                                <p class="text-sm text-secondary-600 mb-1">Confidence</p>
+                                <div class="flex items-center space-x-2">
+                                    <div class="flex-1 bg-secondary-200 rounded-full h-3">
+                                        <div class="bg-green-500 h-3 rounded-full" style="width: ${topMatch.confidence}%"></div>
+                                    </div>
+                                    <span class="text-lg font-bold text-green-600">${topMatch.confidence.toFixed(1)}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex gap-3">
+                            <a href="entity-resolution.html?entity_id=${topMatch.entity_id}&entity_code=${topMatch.entity_code}" 
+                                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition text-center">
+                                View Full Profile
+                            </a>
+                            <a href="timeline.html?entity_id=${topMatch.entity_id}&entity_code=${topMatch.entity_code}" 
+                                class="flex-1 bg-secondary-600 hover:bg-secondary-700 text-white font-semibold py-3 px-6 rounded-lg transition text-center">
+                                View Timeline
+                            </a>
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${matches.length > 1 ? `
+                    <div class="mt-6">
+                        <h5 class="text-lg font-semibold text-secondary-900 mb-4">Other Possible Matches</h5>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${matches.slice(1, 5).map(match => `
+                                <div class="bg-secondary-50 rounded-lg p-4 border border-secondary-200">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h6 class="font-semibold text-secondary-900">${match.name}</h6>
+                                        <span class="text-sm font-bold text-secondary-600">${match.confidence.toFixed(1)}%</span>
+                                    </div>
+                                    <p class="text-sm text-secondary-600 mb-2">${match.entity_code}</p>
+                                    <button onclick="window.location.href='entity-resolution.html?entity_id=${match.entity_id}&entity_code=${match.entity_code}'" 
+                                        class="w-full bg-secondary-200 hover:bg-secondary-300 text-secondary-900 py-2 rounded-lg text-sm font-medium transition">
+                                        View Profile
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+            
+            modal.classList.remove('hidden');
+            feather.replace();
+        }
+
+        function showNoMatchNotification() {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-yellow-500 text-white px-6 py-4 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i data-feather="alert-circle" class="w-6 h-6"></i>
+                    <div>
+                        <p class="font-semibold">No Match Found</p>
+                        <p class="text-sm opacity-90">Face not recognized in database</p>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            feather.replace();
+            setTimeout(() => notification.remove(), 4000);
+        }
+
+        function closeRecognitionModal() {
+            document.getElementById('recognitionModal').classList.add('hidden');
+        }
+
+        // Initialize
+        feather.replace();
+        loadStats();
+        loadRecentRecognitions();
+
+        // Enter key support
+        document.getElementById('face-id-search').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                searchByFaceId();
+            }
+        });
+
+        document.getElementById('name-search').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.target.dispatchEvent(new Event('input'));
+            }
+        });
+    </script>
+
+    <script>
+        // Initialize Vanta.js background
+        let vantaEffect = null;
+        
+        function initVanta() {
+            if (vantaEffect) vantaEffect.destroy();
+            
+            vantaEffect = VANTA.NET({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                color: 0x0ea5e9,
+                backgroundColor: 0xf8fafc,
+                points: 10.00,
+                maxDistance: 20.00,
+                spacing: 15.00
+            });
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVanta);
+        } else {
+            initVanta();
+        }
+
+        // Reinitialize on theme change
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            const originalClick = themeToggle.onclick;
+            
+        }
+
+        // Ensure buttons work - add event listeners as backup
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== FACIAL RECOGNITION PAGE DEBUG ===');
+            console.log('Page loaded at:', new Date().toLocaleTimeString());
+            
+            // Test function availability
+            console.log('openCameraModal function:', typeof openCameraModal);
+            console.log('openUploadModal function:', typeof openUploadModal);
+            
+            // Find buttons
+            const buttons = document.querySelectorAll('button[onclick]');
+            console.log('Found', buttons.length, 'buttons with onclick handlers');
+            
+            // Add backup click handlers
+            buttons.forEach((btn, index) => {
+                const onclickAttr = btn.getAttribute('onclick');
+                console.log(`Button ${index}: ${onclickAttr}`);
+                
+                // Add event listener as backup
+                btn.addEventListener('click', function(e) {
+                    console.log('Button clicked:', onclickAttr);
+                    try {
+                        if (onclickAttr.includes('openCameraModal')) {
+                            console.log('Opening camera modal...');
+                            if (typeof openCameraModal === 'function') {
+                                openCameraModal();
+                            } else {
+                                console.error('openCameraModal is not defined!');
+                            }
+                        } else if (onclickAttr.includes('openUploadModal')) {
+                            console.log('Opening upload modal...');
+                            if (typeof openUploadModal === 'function') {
+                                openUploadModal();
+                            } else {
+                                console.error('openUploadModal is not defined!');
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error in click handler:', error);
+                    }
+                });
+            });
+            
+            console.log('=== DEBUG COMPLETE ===');
+            console.log('If buttons don\'t work, check console for errors');
+            console.log('You can also manually call: openCameraModal() or openUploadModal()');
+        });
+    </script>
+
+</body>
+
+</html>

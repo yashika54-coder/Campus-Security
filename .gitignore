@@ -1,0 +1,111 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Database
+# Note: We're including the database for easy setup
+# *.db
+# *.sqlite
+# *.sqlite3
+# instance/
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+extensions/
+
+# Logs
+*.log
+logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Project specific
+Product_Dataset/
+face_images.zip
+*.zip
+
+# Temporary files
+*.tmp
+*.bak
+*.old
+test_*.py
+debug_*.py
+check_*.py
+analyze_*.py
+verify_*.py
+fix_*.py
+generate_*.py
+import_*.py
+link_*.py
+make_*.py
+seed_data.py
+create_*.py
+
+# Documentation (keep only main docs)
+*_COMPLETE.md
+*_FIXED.md
+*_READY.md
+*_FUNCTIONAL.md
+*_ENHANCED.md
+*_UPDATED.md
+ALERTS_*.md
+DASHBOARD_*.md
+ENTITY_*.md
+FACIAL_*.md
+FINAL_*.md
+FIX_*.md
+FULL_*.md
+INTEGRATION_*.md
+ISSUE_*.md
+PAGINATION_*.md
+PERFORMANCE_*.md
+PREDICTIVE_*.md
+PROJECT_*.md
+QUICK_*.md
+SETUP_*.md
+SYSTEM_*.md
+TIMELINE_*.md
+TROUBLESHOOTING_*.md
+USER_GUIDE.md
+
+# Keep these important files
+!README.md
+!DATASET_IMPORT_GUIDE.md
+!requirements.txt

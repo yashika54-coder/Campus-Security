@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Security - Predictive Monitoring</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>`n    <script src="/static/js/auth.js"></script>`n    <script src="/static/js/api.js"></script>
+    <!-- THREE.js for Vanta.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        'secondary': {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .prediction-card {
+            transition: all 0.3s ease;
+        }
+
+        .prediction-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark .prediction-card:hover {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+</head>
+
+<body class="h-full bg-gradient-to-br from-primary-50 to-secondary-100">
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-effect rounded-xl m-4 shadow-xl relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-4">
+                        <a href="index.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Dashboard</a>
+                        <a href="entity-resolution.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Entity
+                            Resolution</a>
+                        <a href="timeline.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Timeline
+                            Analysis</a>
+                        <a href="alerts.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Alerts</a>
+                        <a href="predictive.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium bg-primary-500 text-white">Predictive
+                            Monitoring</a>
+                        <a href="facial-recognition.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Facial
+                            Recognition</a>
+                        <a href="ai-chat.html"
+                            class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">
+                            <i data-feather="message-circle" class="inline w-4 h-4 mr-1"></i>AI Assistant
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+
+                    <div class="md:hidden">
+                        <button id="mobile-menu-button" class="p-2 rounded-lg bg-secondary-200">
+                            <i data-feather="menu" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                    <div class="relative hidden md:block">
+                        <button class="flex items-center space-x-2 bg-secondary-200 px-3 py-2 rounded-lg">
+                            <i data-feather="user" class="h-5 w-5"></i>
+                            <span>Admin User</span>
+                            <i data-feather="chevron-down" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Navigation Menu -->
+    <div id="mobile-menu" class="fixed inset-0 z-20 bg-black bg-opacity-50 hidden md:hidden">
+        <div class="fixed inset-y-0 left-0 w-64 bg-white shadow-xl">
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center">
+                        <i data-feather="shield" class="h-8 w-8 text-primary-500"></i>
+                        <span class="ml-2 text-xl font-bold text-secondary-800">Campus Security</span>
+                    </div>
+                    <button id="close-menu" class="p-2">
+                        <i data-feather="x" class="h-6 w-6"></i>
+                    </button>
+                </div>
+                <nav class="space-y-2 relative z-10">
+                    <a href="index.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg">Dashboard</a>
+                    <a href="entity-resolution.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg">Entity
+                        Resolution</a>
+                    <a href="timeline.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg">Timeline
+                        Analysis</a>
+                    <a href="alerts.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg">Alerts</a>
+                    <a href="predictive.html" class="block px-4 py-2 bg-primary-500 text-white rounded-lg">Predictive
+                        Monitoring</a>
+                    <a href="facial-recognition.html"
+                        class="px-3 py-2 rounded-md text-sm font-medium text-secondary-700 hover:bg-secondary-200">Facial
+                        Recognition</a>
+                    <a href="settings.html"
+                        class="block px-4 py-2 text-secondary-700 hover:bg-secondary-200 rounded-lg">Settings</a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Selected Entity Banner -->
+        <div id="selected-entity-banner"
+            class="hidden glass-effect rounded-xl p-6 mb-8 shadow-lg border-l-4 border-primary-500">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 rounded-full bg-primary-100">
+                        <i data-feather="trending-up" class="h-8 w-8 text-primary-600"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-secondary-900" id="selected-entity-name">Entity Name</h2>
+                        <p class="text-secondary-600">
+                            Predictions for: <span class="font-mono font-semibold"
+                                id="selected-entity-code">STU001</span>
+                            <span class="mx-2">•</span>
+                            <span id="prediction-count-badge"
+                                class="px-3 py-1 bg-primary-500 text-white rounded-full text-sm">0 predictions</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a href="timeline.html?entity_id=" id="view-timeline-btn"
+                        class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                        <i data-feather="clock" class="inline w-4 h-4 mr-2"></i>
+                        View Timeline
+                    </a>
+                    <button onclick="clearEntityFilter()"
+                        class="px-4 py-2 bg-secondary-200 rounded-lg hover:bg-secondary-300 transition">
+                        <i data-feather="x" class="inline w-4 h-4 mr-2"></i>
+                        Show All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-secondary-900 mb-2">Predictive Monitoring</h1>
+                    <p class="text-secondary-600">AI-powered location and activity predictions with explainable
+                        reasoning</p>
+                </div>
+                <div class="flex space-x-3 mt-4 md:mt-0">
+                    <button class="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600">
+                        <i data-feather="refresh-cw" class="inline w-4 h-4 mr-2"></i>
+                        Refresh Predictions
+                    </button>
+                    <button class="px-4 py-2 bg-secondary-200 rounded-lg">
+                        <i data-feather="settings" class="inline w-4 h-4 mr-2"></i>
+                        Model Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-secondary-600">Total Predictions</p>
+                        <p id="stat-total" class="text-3xl font-bold text-secondary-900">200</p>
+                    </div>
+                    <i data-feather="trending-up" class="w-12 h-12 text-primary-500"></i>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-secondary-600">High Confidence</p>
+                        <p id="stat-high" class="text-3xl font-bold text-green-500">0</p>
+                    </div>
+                    <i data-feather="check-circle" class="w-12 h-12 text-green-500"></i>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-secondary-600">Avg Confidence</p>
+                        <p id="stat-avg" class="text-3xl font-bold text-yellow-500">0%</p>
+                    </div>
+                    <i data-feather="activity" class="w-12 h-12 text-yellow-500"></i>
+                </div>
+            </div>
+            <div class="glass-effect rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-secondary-600">Anomalies</p>
+                        <p id="stat-anomalies" class="text-3xl font-bold text-red-500">0</p>
+                    </div>
+                    <i data-feather="alert-triangle" class="w-12 h-12 text-red-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="glass-effect rounded-xl p-6 mb-8 shadow-lg">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="md:col-span-2">
+                    <input id="search-input" type="text" placeholder="Search entities for predictive monitoring..."
+                        class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div>
+                    <select id="type-filter"
+                        class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="">All Prediction Types</option>
+                        <option value="location">Location Predictions</option>
+                        <option value="activity">Activity Predictions</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="confidence-filter"
+                        class="w-full px-4 py-3 rounded-lg bg-white border border-secondary-300 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="70">All Confidence (>70%)</option>
+                        <option value="85">High Confidence (>85%)</option>
+                        <option value="75">Medium+ (>75%)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predictive Monitoring Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- High Confidence Predictions -->
+            <div>
+                <h2 class="text-xl font-semibold text-secondary-900 mb-4">High Confidence Predictions (>85%)</h2>
+                <div class="space-y-4">
+                    <div class="glass-effect prediction-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="http://static.photos/people/200x200/1" class="w-10 h-10 rounded-full"
+                                    alt="Profile">
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">Johnathan Smith</h3>
+                                    <p class="text-sm text-secondary-600">S12345678</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-green-500">92%</div>
+                                <div class="text-xs text-secondary-500">Confidence</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-700">
+                                <strong>Predicted Location:</strong> Library Study Area, Floor 2
+                            </p>
+                            <p class="text-sm text-secondary-600 mt-1">
+                                <strong>Reasoning:</strong> Based on historical pattern of studying in library after
+                                lunch (Mon-Fri, 1-4 PM)
+                            </p>
+                        </div>
+                        <div class="flex justify-between text-xs text-secondary-500">
+                            <span>Last Activity: Cafeteria, 12:45 PM</span>
+                            <span>Prediction Window: Next 2 hours</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-effect prediction-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="http://static.photos/people/200x200/2" class="w-10 h-10 rounded-full"
+                                    alt="Profile">
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">Maria Garcia</h3>
+                                    <p class="text-sm text-secondary-600">S12345679</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-green-500">88%</div>
+                                <div class="text-xs text-secondary-500">Confidence</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-700">
+                                <strong>Predicted Activity:</strong> Lab Research Session
+                            </p>
+                            <p class="text-sm text-secondary-600 mt-1">
+                                <strong>Reasoning:</strong> Regular Tuesday afternoon lab schedule, last Wi-Fi
+                                association in Science Building
+                            </p>
+                        </div>
+                        <div class="flex justify-between text-xs text-secondary-500">
+                            <span>Last Activity: Science Building, 10:30 AM</span>
+                            <span>Prediction Window: Next 3 hours</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medium Confidence Predictions -->
+            <div>
+                <h2 class="text-xl font-semibold text-secondary-900 mb-4">Medium Confidence Predictions (70-85%)</h2>
+                <div class="space-y-4">
+                    <div class="glass-effect prediction-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="http://static.photos/people/200x200/3" class="w-10 h-10 rounded-full"
+                                    alt="Profile">
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">David Chen</h3>
+                                    <p class="text-sm text-secondary-600">S12345680</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-yellow-500">78%</div>
+                                <div class="text-xs text-secondary-500">Confidence</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-700">
+                                <strong>Predicted Location:</strong> Engineering Workshop
+                            </p>
+                            <p class="text-sm text-secondary-600 mt-1">
+                                <strong>Reasoning:</strong> Project deadline approaching, similar pattern observed
+                                during previous project cycles
+                            </p>
+                        </div>
+                        <div class="flex justify-between text-xs text-secondary-500">
+                            <span>Last Activity: Dormitory, 9:15 AM</span>
+                            <span>Prediction Window: Next 4 hours</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-effect prediction-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="http://static.photos/people/200x200/4" class="w-10 h-10 rounded-full"
+                                    alt="Profile">
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">Sarah Johnson</h3>
+                                    <p class="text-sm text-secondary-600">S12345681</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-yellow-500">82%</div>
+                                <div class="text-xs text-secondary-500">Confidence</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-700">
+                                <strong>Predicted Activity:</strong> Group Study Session
+                            </p>
+                            <p class="text-sm text-secondary-600 mt-1">
+                                <strong>Reasoning:</strong> Calendar event detected, frequent group study patterns on
+                                Wednesday afternoons
+                            </p>
+                        </div>
+                        <div class="flex justify-between text-xs text-secondary-500">
+                            <span>Last Activity: Student Commons, 11:20 AM</span>
+                            <span>Prediction Window: Next 2 hours</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Anomaly Detection Section -->
+        <div class="glass-effect rounded-xl p-6 mt-8 shadow-lg">
+            <h2 class="text-xl font-semibold text-secondary-900 mb-4">Anomaly Detection & Pattern Analysis</h2>
+            <div id="anomalies-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-red-50/20 rounded-lg p-4">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i data-feather="alert-triangle" class="h-5 w-5 text-red-500"></i>
+                        <span class="font-semibold text-red-700">Loading...</span>
+                    </div>
+                    <p class="text-sm text-red-600">
+                        Detecting anomalies...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predictive Insights Section -->
+        <div class="glass-effect rounded-xl p-6 mt-8 shadow-lg">
+            <h2 class="text-xl font-semibold text-secondary-900 mb-4">
+                <i data-feather="lightbulb" class="inline w-5 h-5 mr-2"></i>
+                Predictive Insights & Recommendations
+            </h2>
+            <p class="text-sm text-secondary-600 mb-4">
+                AI-powered insights from 7,000 notes including incidents, maintenance, RSVPs, and helpdesk tickets
+            </p>
+            <div id="insights-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-secondary-50/50 rounded-lg p-4">
+                    <p class="text-center text-secondary-500">Loading insights...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Use API helpers from api.js (already loaded above)
+        // api, predictionsAPI, formatTimestamp, and showNotification are already available
+        
+        let allPredictions = [];
+    </script>
+    <script>
+        // Theme Toggle (removed - using light mode only)
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', function () {
+                document.documentElement.classList.toggle('dark');
+                feather.replace();
+            });
+        }
+
+        // Mobile menu functionality
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const closeMenuButton = document.getElementById('close-menu');
+
+        if (mobileMenuButton && mobileMenu) {
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.remove('hidden');
+            });
+        }
+
+        if (closeMenuButton && mobileMenu) {
+            closeMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        }
+
+        if (mobileMenu) {
+            mobileMenu.addEventListener('click', (e) => {
+                if (e.target === mobileMenu) {
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+        }
+
+        // Initialize Feather Icons
+        feather.replace();
+
+        // Refresh predictions button
+        const refreshButton = document.querySelector('button[class*="bg-primary-500"]');
+        if (refreshButton) {
+            refreshButton.addEventListener('click', () => {
+                loadPredictions();
+                showNotification('Predictions refreshed');
+            });
+        }
+
+        let selectedEntityId = null;
+        let selectedEntityData = null;
+
+        async function loadPredictions() {
+            try {
+                // Check for entity filter from URL
+                const urlParams = new URLSearchParams(window.location.search);
+                const entityId = urlParams.get('entity_id');
+
+                if (entityId && !selectedEntityId) {
+                    selectedEntityId = parseInt(entityId);
+                    await loadEntityData(selectedEntityId);
+                }
+
+                // Load stats
+                const stats = await predictionsAPI.getStats();
+                displayStats(stats);
+
+                // Load predictions
+                const minConfidence = document.getElementById('confidence-filter').value;
+                const type = document.getElementById('type-filter').value;
+                const params = { min_confidence: minConfidence, limit: 1000 };
+                if (type) params.type = type;
+                if (selectedEntityId) params.entity_id = selectedEntityId;
+
+                allPredictions = await predictionsAPI.getAll(params);
+
+                // Filter by entity if selected
+                if (selectedEntityId) {
+                    allPredictions = allPredictions.filter(p => p.entity.id === selectedEntityId);
+
+                    // Update prediction count badge
+                    const countBadge = document.getElementById('prediction-count-badge');
+                    if (countBadge) {
+                        countBadge.textContent = `${allPredictions.length} predictions`;
+                    }
+                }
+
+                filterAndDisplayPredictions();
+
+                // Load anomalies
+                const anomalies = await predictionsAPI.getAnomalies();
+                const filteredAnomalies = selectedEntityId
+                    ? anomalies.filter(a => a.entity && a.entity.id === selectedEntityId)
+                    : anomalies;
+                displayAnomalies(filteredAnomalies);
+                document.getElementById('stat-anomalies').textContent = filteredAnomalies.length;
+
+                // Load insights
+                const insights = await predictionsAPI.getInsights();
+                displayInsights(insights);
+            } catch (error) {
+                console.error('Error loading predictions:', error);
+                showNotification('Failed to load predictions', 'error');
+            }
+        }
+
+        async function loadEntityData(entityId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/entities/${entityId}`);
+                if (!response.ok) throw new Error('Entity not found');
+
+                selectedEntityData = await response.json();
+
+                // Show banner
+                const banner = document.getElementById('selected-entity-banner');
+                const nameEl = document.getElementById('selected-entity-name');
+                const codeEl = document.getElementById('selected-entity-code');
+                const timelineBtn = document.getElementById('view-timeline-btn');
+
+                nameEl.textContent = selectedEntityData.name;
+                codeEl.textContent = selectedEntityData.entity_id;
+                timelineBtn.href = `timeline.html?entity_id=${entityId}&entity_code=${selectedEntityData.entity_id}`;
+                banner.classList.remove('hidden');
+
+                // Show notification
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                notification.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i data-feather="check-circle" class="w-5 h-5"></i>
+                        <div>
+                            <p class="font-semibold">Predictions Loaded</p>
+                            <p class="text-sm opacity-90">${selectedEntityData.name} (${selectedEntityData.entity_id})</p>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+                feather.replace();
+                setTimeout(() => notification.remove(), 3000);
+
+            } catch (error) {
+                console.error('Error loading entity:', error);
+                showNotification('Failed to load entity data', 'error');
+            }
+        }
+
+        function clearEntityFilter() {
+            selectedEntityId = null;
+            selectedEntityData = null;
+
+            // Hide banner
+            document.getElementById('selected-entity-banner').classList.add('hidden');
+
+            // Remove URL parameter
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            // Reload all predictions
+            loadPredictions();
+
+            // Show notification
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i data-feather="users" class="w-5 h-5"></i>
+                    <p class="font-semibold">Showing All Predictions</p>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            feather.replace();
+            setTimeout(() => notification.remove(), 2000);
+        }
+
+        function displayStats(stats) {
+            document.getElementById('stat-total').textContent = stats.total_predictions.toLocaleString();
+            document.getElementById('stat-high').textContent = stats.high_confidence.toLocaleString();
+            document.getElementById('stat-avg').textContent = stats.average_confidence + '%';
+        }
+
+        function filterAndDisplayPredictions() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+
+            let filtered = allPredictions;
+            if (searchTerm) {
+                filtered = allPredictions.filter(p =>
+                    p.entity.name.toLowerCase().includes(searchTerm) ||
+                    p.entity.entity_id.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            displayPredictions(filtered);
+        }
+
+        // Add event listeners for filters
+        const searchInput = document.getElementById('search-input');
+        const typeFilter = document.getElementById('type-filter');
+        const confidenceFilter = document.getElementById('confidence-filter');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', filterAndDisplayPredictions);
+        }
+        if (typeFilter) {
+            typeFilter.addEventListener('change', loadPredictions);
+        }
+        if (confidenceFilter) {
+            confidenceFilter.addEventListener('change', loadPredictions);
+        }
+
+        function displayPredictions(predictions) {
+            const highConfidence = predictions.filter(p => p.confidence >= 85);
+            const mediumConfidence = predictions.filter(p => p.confidence >= 70 && p.confidence < 85);
+
+            displayPredictionGroup(highConfidence, 'high');
+            displayPredictionGroup(mediumConfidence, 'medium');
+        }
+
+        function displayPredictionGroup(predictions, type) {
+            const container = type === 'high'
+                ? document.querySelector('.grid.grid-cols-1.lg\\:grid-cols-2 > div:first-child .space-y-4')
+                : document.querySelector('.grid.grid-cols-1.lg\\:grid-cols-2 > div:last-child .space-y-4');
+
+            if (predictions.length === 0) {
+                container.innerHTML = '<p class="text-center text-secondary-500 p-4">No predictions available</p>';
+                return;
+            }
+
+            container.innerHTML = predictions.map(pred => {
+                const confidenceColor = pred.confidence >= 85 ? 'text-green-500' : 'text-yellow-500';
+
+                return `
+                    <div class="glass-effect prediction-card rounded-xl p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(pred.entity.name)}&size=40" 
+                                     class="w-10 h-10 rounded-full" alt="Profile">
+                                <div>
+                                    <h3 class="font-semibold text-secondary-900">${pred.entity.name}</h3>
+                                    <p class="text-sm text-secondary-600">${pred.entity.entity_id}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold ${confidenceColor}">${pred.confidence}%</div>
+                                <div class="text-xs text-secondary-500">Confidence</div>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-700">
+                                <strong>Predicted ${pred.type === 'location' ? 'Location' : 'Activity'}:</strong> ${pred.predicted_value}
+                            </p>
+                            <p class="text-sm text-secondary-600 mt-1">
+                                <strong>Reasoning:</strong> ${pred.reasoning}
+                            </p>
+                        </div>
+                        <div class="flex justify-between text-xs text-secondary-500">
+                            <span>Generated: ${formatTimestamp(pred.created_at)}</span>
+                            <span>Window: ${pred.prediction_window}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            feather.replace();
+        }
+
+        function displayAnomalies(anomalies) {
+            const container = document.getElementById('anomalies-container');
+
+            if (anomalies.length === 0) {
+                container.innerHTML = '<p class="text-center text-secondary-500 col-span-2 p-8">No anomalies detected - all patterns normal</p>';
+                return;
+            }
+
+            container.innerHTML = anomalies.slice(0, 6).map(anomaly => {
+                const severityColors = {
+                    high: 'bg-red-50/20 text-red-700',
+                    medium: 'bg-yellow-50/20 text-yellow-700',
+                    low: 'bg-blue-50/20 text-blue-700',
+                    info: 'bg-blue-50/20 text-blue-700'
+                };
+
+                const colorClass = severityColors[anomaly.severity] || severityColors.info;
+
+                return `
+                    <div class="${colorClass} rounded-lg p-4">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i data-feather="alert-triangle" class="h-5 w-5"></i>
+                            <span class="font-semibold">${anomaly.entity_name || 'System'}</span>
+                        </div>
+                        <p class="text-sm">
+                            ${anomaly.description}
+                        </p>
+                        ${anomaly.entity_id ? `<p class="text-xs mt-2 opacity-75">Entity: ${anomaly.entity_id}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            feather.replace();
+        }
+
+        function displayInsights(insights) {
+            const container = document.getElementById('insights-container');
+
+            if (insights.length === 0) {
+                container.innerHTML = '<p class="text-center text-secondary-500 col-span-2 p-8">No insights available</p>';
+                return;
+            }
+
+            const iconMap = {
+                incident_pattern: 'alert-circle',
+                maintenance_prediction: 'tool',
+                event_prediction: 'calendar',
+                support_pattern: 'help-circle'
+            };
+
+            const colorMap = {
+                high: 'bg-red-50/20 border-red-200',
+                medium: 'bg-yellow-50/20 border-yellow-200',
+                low: 'bg-green-50/20 border-green-200',
+                info: 'bg-blue-50/20 border-blue-200'
+            };
+
+            container.innerHTML = insights.map(insight => {
+                const icon = iconMap[insight.type] || 'info';
+                const colorClass = colorMap[insight.severity] || colorMap.info;
+
+                return `
+                    <div class="${colorClass} border rounded-lg p-4">
+                        <div class="flex items-start space-x-3">
+                            <i data-feather="${icon}" class="h-5 w-5 mt-1 flex-shrink-0"></i>
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-secondary-900 mb-1">
+                                    ${insight.title}
+                                </h4>
+                                <p class="text-sm text-secondary-700 mb-2">
+                                    ${insight.description}
+                                </p>
+                                ${insight.recommendation ? `
+                                    <div class="flex items-center space-x-2 text-xs">
+                                        <i data-feather="arrow-right" class="h-3 w-3"></i>
+                                        <span class="text-secondary-600">
+                                            ${insight.recommendation}
+                                        </span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            feather.replace();
+        }
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', loadPredictions);
+    </script>
+
+    <script>
+        // Initialize Vanta.js background
+        let vantaEffect = null;
+
+        function initVanta() {
+            if (vantaEffect) vantaEffect.destroy();
+
+            vantaEffect = VANTA.NET({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                color: 0x0ea5e9,
+                backgroundColor: 0xf8fafc,
+                points: 10.00,
+                maxDistance: 20.00,
+                spacing: 15.00
+            });
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVanta);
+        } else {
+            initVanta();
+        }
+
+        // Theme toggle handler removed - using light mode only
+    </script>
+
+</body>
+
+</html>
